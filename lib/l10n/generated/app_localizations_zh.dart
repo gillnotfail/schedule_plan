@@ -2704,4 +2704,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupErrorBroken => '备份文件读不出来，可能已经损坏';
+
+  @override
+  String get trackRangeRecent180 => '最近 180 天';
 }

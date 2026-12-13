@@ -1681,5 +1681,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "trackRangeRecent180": "最近 180 天"
 }

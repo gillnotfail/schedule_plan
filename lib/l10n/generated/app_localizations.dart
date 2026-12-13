@@ -5039,6 +5039,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The backup file can\'t be read; it may be damaged'**
   String get backupErrorBroken;
+
+  /// No description provided for @trackRangeRecent180.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 180 days'**
+  String get trackRangeRecent180;
 }
 
 class _AppLocalizationsDelegate

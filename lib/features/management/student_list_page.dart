@@ -8,7 +8,6 @@ import 'package:schedule_plan/core/theme/app_motion.dart';
 import 'package:schedule_plan/core/utils/color_utils.dart';
 import 'package:schedule_plan/core/theme/app_page_route.dart';
 import 'package:schedule_plan/core/utils/pinyin_utils.dart';
-import 'package:schedule_plan/core/utils/date_utils.dart' as app_dates;
 import 'package:schedule_plan/core/widgets/app_card.dart';
 import 'package:schedule_plan/core/widgets/app_snackbar.dart';
 import 'package:schedule_plan/core/widgets/confirm_dialog.dart';
@@ -17,10 +16,10 @@ import 'package:schedule_plan/data/models/class_course.dart';
 import 'package:schedule_plan/data/models/student.dart';
 import 'package:schedule_plan/data/repositories/class_repository.dart';
 import 'package:schedule_plan/data/repositories/student_repository.dart';
+import 'package:schedule_plan/data/services/holiday_service.dart';
 import 'package:schedule_plan/features/management/student_form_sheet.dart';
 import 'package:schedule_plan/features/management/student_import_page.dart';
-import 'package:schedule_plan/features/statistics/attendance_ledger.dart';
-import 'package:schedule_plan/features/statistics/student_ledger_page.dart';
+import 'package:schedule_plan/features/statistics/student_track_detail_page.dart';
 import 'package:schedule_plan/l10n/generated/app_localizations.dart';
 
 /// 学生名单（模块六 6.2 / 6.3 + 用户规格）。
@@ -32,10 +31,19 @@ import 'package:schedule_plan/l10n/generated/app_localizations.dart';
 /// [classId] 为空时展示全部学生（设置页入口 / 顶部可再按班级筛），
 /// 非空时只展示该班级（班级维度入口）。
 class StudentListPage extends StatefulWidget {
-  const StudentListPage({super.key, this.classId, this.className});
+  const StudentListPage({
+    super.key,
+    this.classId,
+    this.className,
+    this.holidayService,
+  });
 
   final int? classId;
   final String? className;
+
+  /// 只为了**测试能注入**：点姓名进的出勤页要读节假日开关，
+  /// 生产留空由那一页自己 new 一个。
+  final HolidayService? holidayService;
 
   @override
   State<StudentListPage> createState() => _StudentListPageState();
@@ -50,11 +58,15 @@ class _StudentListPageState extends State<StudentListPage> {
   void initState() {
     super.initState();
     _filterClassId = widget.classId;
-    _reload();
+    // 直接赋值，别经过 _reload：`setState(() => _future = _load())` 的闭包
+    // 会把 Future 当返回值交给 setState，debug 下直接抛断言（页面白屏）。
+    _future = _load();
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   Future<_RosterData> _load() async {
@@ -235,7 +247,7 @@ class _StudentListPageState extends State<StudentListPage> {
           horizontal: AppConstants.spaceM,
           vertical: AppConstants.spaceS,
         ),
-        onTap: () => _openForm(data, existing: student),
+        onTap: () => _openAttendance(student),
         child: Row(
           children: <Widget>[
             StudentAvatar(name: student.name, color: color),
@@ -266,9 +278,9 @@ class _StudentListPageState extends State<StudentListPage> {
               ),
             ),
             IconButton(
-              tooltip: l10n.statLedgerShort,
-              icon: const Icon(Icons.fact_check_outlined, size: 20),
-              onPressed: () => _openLedger(student),
+              tooltip: l10n.edit,
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              onPressed: () => _openForm(data, existing: student),
             ),
             IconButton(
               tooltip: l10n.delete,
@@ -281,24 +293,24 @@ class _StudentListPageState extends State<StudentListPage> {
     );
   }
 
-  /// 学生名单 → 出勤档案（`docs/SPEC.md` 6.5）。
+  /// 学生名单 → 出勤记录页（用户规格第 37 轮）。
   ///
-  /// **整行点击仍然是"编辑学生"**，这里只是行尾多出来的一个入口 ——
-  /// 名单是老师改名字、改学号的地方，不能因为加了统计就把编辑路径顶掉。
-  void _openLedger(Student student) {
+  /// 用户原话：*"我点击某个学生名字，就只能能看出来他的出勤情况，每次课都
+  /// 显示，异常情况用不同颜色显示，默认显示最近 180 天的记录"*。
+  ///
+  /// 所以**整行点击就是看考勤**（点名字自然也包含在内），改姓名/班级走行尾
+  /// 那支铅笔。区间不传，页面里默认最近 180 天，进页面再自己改。
+  void _openAttendance(Student student) {
     final id = student.id;
     if (id == null) {
       return;
     }
-    // 区间与统计页「本学期」同一个来源，避免两处显示不同区间
-    final term = schoolTermRange(DateTime.now());
     Navigator.of(context).push(
       AppPageRoute<void>(
-        child: StudentLedgerPage(
+        child: StudentTrackDetailPage(
           studentId: id,
           studentName: student.name,
-          fromDate: app_dates.DateUtils.formatDate(term.start),
-          toDate: app_dates.DateUtils.formatDate(term.end),
+          holidayService: widget.holidayService,
         ),
       ),
     );

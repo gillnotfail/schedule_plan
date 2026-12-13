@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:schedule_plan/core/constants/app_constants.dart';
 import 'package:schedule_plan/core/l10n/l10n_extensions.dart';
 import 'package:schedule_plan/core/logging/app_logger.dart';
+import 'package:schedule_plan/core/theme/app_motion.dart';
 import 'package:schedule_plan/core/theme/theme_controller.dart';
 import 'package:schedule_plan/core/utils/date_utils.dart' as app_dates;
 import 'package:schedule_plan/core/widgets/app_card.dart';
@@ -34,13 +35,20 @@ import 'package:schedule_plan/features/statistics/attendance_ledger.dart';
 ///
 /// 和档案页的另一个差别：**出勤也列出来**（`present` 是真实记录，不是推算），
 /// 没点名的课次仍然不伪造行，只在表下面用小字交代有多少节。
+/// 区间预设：**默认最近 180 天**（用户规格第 37 轮："默认显示最近 180 天的
+/// 记录，如果要看再远，可以进去后手动选择"）。
+///
+/// 和追踪面板的 `TrackRange` 不是同一套：面板那边还有"本周 / 本月"，
+/// 单看一个人时那两个区间太窄，反而把 180 天这个默认值变得没意义。
+enum TrackDetailSpan { recent180, term, custom }
+
 class StudentTrackDetailPage extends StatefulWidget {
   const StudentTrackDetailPage({
     super.key,
     required this.studentId,
     required this.studentName,
-    required this.fromDate,
-    required this.toDate,
+    this.fromDate,
+    this.toDate,
     this.courseId,
     this.holidayService,
     this.clock = DateTime.now,
@@ -48,8 +56,11 @@ class StudentTrackDetailPage extends StatefulWidget {
 
   final int studentId;
   final String studentName;
-  final String fromDate;
-  final String toDate;
+
+  /// 外部给的区间（工具箱面板按"本月/本学期"进来时会传）。
+  /// **都不传就按最近 180 天**，这也是学生名单点姓名进来的默认口径。
+  final String? fromDate;
+  final String? toDate;
   final int? courseId;
 
   /// 测试可注入（生产留空，自己 new 一个）。
@@ -67,10 +78,86 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
       widget.holidayService ?? HolidayService();
   late Future<_TrackDetail> _future;
 
+  /// 当前区间（`YYYY-MM-DD`）。进页面后由用户自己改，不再由外部定死。
+  late String _fromDate;
+  late String _toDate;
+
+  /// 当前选中的预设；外部传了区间时为 null —— 那一段不对应任何预设，
+  /// 分段控件就不亮，用户点一下才会落到某个预设上。
+  TrackDetailSpan? _preset;
+
   @override
   void initState() {
     super.initState();
+    final from = widget.fromDate;
+    final to = widget.toDate;
+    if (from != null && from.isNotEmpty && to != null && to.isNotEmpty) {
+      _fromDate = from;
+      _toDate = to;
+      _preset = null;
+    } else {
+      final range = _rangeOf(TrackDetailSpan.recent180);
+      _fromDate = app_dates.DateUtils.formatDate(range.start);
+      _toDate = app_dates.DateUtils.formatDate(range.end);
+      _preset = TrackDetailSpan.recent180;
+    }
     _future = _load();
+  }
+
+  /// 预设 → 实际区间。**只有这里算日期**，别在构建里各写一遍。
+  DateTimeRange _rangeOf(TrackDetailSpan span) {
+    final now = widget.clock();
+    final today = DateTime(now.year, now.month, now.day);
+    switch (span) {
+      case TrackDetailSpan.recent180:
+        // 180 天含今天：往前推 179 天
+        return DateTimeRange(
+          start: DateTime(today.year, today.month, today.day - 179),
+          end: today,
+        );
+      case TrackDetailSpan.term:
+        final term = schoolTermRange(now);
+        return DateTimeRange(start: term.start, end: term.end);
+      case TrackDetailSpan.custom:
+        return DateTimeRange(
+          start: app_dates.DateUtils.tryParseDate(_fromDate) ?? today,
+          end: app_dates.DateUtils.tryParseDate(_toDate) ?? today,
+        );
+    }
+  }
+
+  void _selectSpan(TrackDetailSpan span) {
+    final range = _rangeOf(span);
+    setState(() {
+      _preset = span;
+      _fromDate = app_dates.DateUtils.formatDate(range.start);
+      _toDate = app_dates.DateUtils.formatDate(range.end);
+      _future = _load();
+    });
+  }
+
+  Future<void> _pickCustomRange() async {
+    final now = widget.clock();
+    final picked = await showDateRangePicker(
+      context: context,
+      // 允许翻很远：老师可能要看一年前的记录；也允许选到未来，
+      // 免得从"本学期"那个预设进来时初始区间越界直接断言失败。
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: DateTimeRange(
+        start: app_dates.DateUtils.tryParseDate(_fromDate) ?? now,
+        end: app_dates.DateUtils.tryParseDate(_toDate) ?? now,
+      ),
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _preset = TrackDetailSpan.custom;
+      _fromDate = app_dates.DateUtils.formatDate(picked.start);
+      _toDate = app_dates.DateUtils.formatDate(picked.end);
+      _future = _load();
+    });
   }
 
   Future<_TrackDetail> _load() async {
@@ -80,8 +167,8 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
     final classRepo = context.read<ClassRepository>();
 
     final from =
-        app_dates.DateUtils.tryParseDate(widget.fromDate) ?? widget.clock();
-    final to = app_dates.DateUtils.tryParseDate(widget.toDate) ?? from;
+        app_dates.DateUtils.tryParseDate(_fromDate) ?? widget.clock();
+    final to = app_dates.DateUtils.tryParseDate(_toDate) ?? from;
 
     final students = await studentRepo.listAll();
     final student = students.firstWhere(
@@ -93,8 +180,8 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
       ),
     );
     final rows = await attendance.ledger(
-      fromDate: widget.fromDate,
-      toDate: widget.toDate,
+      fromDate: _fromDate,
+      toDate: _toDate,
       studentId: widget.studentId,
       courseId: widget.courseId,
     );
@@ -191,24 +278,7 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
     return ListView(
       padding: const EdgeInsets.only(bottom: AppConstants.spaceXl),
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppConstants.spaceL,
-            AppConstants.spaceM,
-            AppConstants.spaceL,
-            0,
-          ),
-          child: Text(
-            data.courseName == null
-                ? l10n.statRangeLabel(widget.fromDate, widget.toDate)
-                : l10n.trackRangeCourse(
-                    widget.fromDate,
-                    widget.toDate,
-                    data.courseName!,
-                  ),
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
+        _buildRangeBar(data),
         _buildSummary(data),
         if (data.rows.isEmpty)
           Padding(
@@ -255,6 +325,68 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
             ),
           ),
       ],
+    );
+  }
+
+  /// 区间选择：最近 180 天 / 本学期 / 自定义。
+  ///
+  /// 放在页面里而不是只在进入前选：用户说的是"进去后手动选择"，
+  /// 来回退出去改区间再进来很烦。
+  Widget _buildRangeBar(_TrackDetail data) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppConstants.spaceL,
+        AppConstants.spaceM,
+        AppConstants.spaceL,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<TrackDetailSpan>(
+              showSelectedIcon: false,
+              // 从追踪面板按「本周/本月」进来时，那两段不在本页的预设里，
+              // 三个按钮就都不选中 —— 交给下面那行区间文本说明现在是哪一段。
+              emptySelectionAllowed: true,
+              segments: <ButtonSegment<TrackDetailSpan>>[
+                ButtonSegment<TrackDetailSpan>(
+                  value: TrackDetailSpan.recent180,
+                  label: Text(l10n.trackRangeRecent180),
+                ),
+                ButtonSegment<TrackDetailSpan>(
+                  value: TrackDetailSpan.term,
+                  label: Text(l10n.statRangeTerm),
+                ),
+                ButtonSegment<TrackDetailSpan>(
+                  value: TrackDetailSpan.custom,
+                  label: Text(l10n.statRangeCustom),
+                ),
+              ],
+              selected: <TrackDetailSpan>{?_preset},
+              onSelectionChanged: (selection) {
+                final picked = selection.first;
+                if (picked == TrackDetailSpan.custom) {
+                  _pickCustomRange();
+                  return;
+                }
+                AppMotion.select();
+                _selectSpan(picked);
+              },
+            ),
+          ),
+          const SizedBox(height: AppConstants.spaceS),
+          Text(
+            data.courseName == null
+                ? l10n.statRangeLabel(_fromDate, _toDate)
+                : l10n.trackRangeCourse(_fromDate, _toDate, data.courseName!),
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 
@@ -366,6 +498,17 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
       ),
       child: Row(
         children: <Widget>[
+          // 左侧色条：一列扫下去就能看出哪几天不正常，不用逐行读胶囊。
+          // 出勤是绿色、迟到橙色……颜色口径统一走 `statusColorOf`。
+          Container(
+            width: 3,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: AppRadii.stadiumAll,
+            ),
+          ),
+          const SizedBox(width: AppConstants.spaceS),
           SizedBox(
             width: 64,
             child: Column(
@@ -406,8 +549,8 @@ class _StudentTrackDetailPageState extends State<StudentTrackDetailPage> {
     final l10n = context.l10n;
     try {
       final path = await ExcelService().exportTrackWorkbook(
-        fromDate: widget.fromDate,
-        toDate: widget.toDate,
+        fromDate: _fromDate,
+        toDate: _toDate,
         courseName: data.courseName,
         studentName: widget.studentName,
         detailRows: <Map<String, Object?>>[

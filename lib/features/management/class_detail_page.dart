@@ -48,11 +48,15 @@ class _ClassDetailPageState extends State<ClassDetailPage> {
   @override
   void initState() {
     super.initState();
-    _reload();
+    _future = _load();
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    // 块体而不是箭头：箭头闭包会把 `_load()` 的 Future 变成返回值，
+    // setState 会当场断言（debug 白屏）。
+    setState(() {
+      _future = _load();
+    });
   }
 
   Future<_ClassDetailData> _load() async {

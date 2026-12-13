@@ -239,6 +239,161 @@ List<AttendanceLedgerRow> sortLedgerRowsByDate(
   return sorted;
 }
 
+/// 某一天、某个班、某门课的**异常集合**（用户规格第 37 轮：导出要"哪天几个人
+/// 异常、分别是谁、什么情况"）。
+///
+/// 一个桶 = Excel 里的一行。名单不拼进桶里：文案要走本地化，桶只管数据。
+@immutable
+class DailyAbnormalBucket {
+  const DailyAbnormalBucket({
+    required this.date,
+    required this.weekdayLabel,
+    required this.className,
+    required this.courseName,
+    required this.rows,
+  });
+
+  final String date;
+  final String weekdayLabel;
+  final String className;
+  final String courseName;
+
+  /// 这个桶里的异常记录（共享一条的时间顺序，见 [groupDailyAbnormal]）。
+  final List<AttendanceLedgerRow> rows;
+
+  int get total => rows.length;
+
+  int countOf(AttendanceStatus status) =>
+      rows.where((row) => row.status == status).length;
+
+  int get absent => countOf(AttendanceStatus.absent);
+  int get late => countOf(AttendanceStatus.late);
+  int get earlyLeave => countOf(AttendanceStatus.earlyLeave);
+  int get lateAndEarly => countOf(AttendanceStatus.lateAndEarly);
+  int get leave => countOf(AttendanceStatus.leave);
+}
+
+/// 把台账行按「日期 + 班级 + 课程」聚成一天一条（用户规格第 37 轮）。
+///
+/// **只收异常**：出勤行不进这张表 —— 老师要的是"哪天出了什么事"，
+/// 把全勤的日子也列出来只会把答案淹掉。
+///
+/// 排序：日期**倒序**（最近的先看到），同一天按上课时间正序（连堂两节顺序
+/// 跟课表一致），最后用班级名兜底，保证同一份数据每次导出顺序相同。
+///
+/// 分组键用 id 而不是名字：两个班同名（"高一1班"和"高一1班(新)"被改名成同名）
+/// 时按名字合并会把两个人算成一伙，按 id 才是真的同一个班。
+List<DailyAbnormalBucket> groupDailyAbnormal(
+  Iterable<AttendanceLedgerRow> rows,
+) {
+  final buckets = <String, List<AttendanceLedgerRow>>{};
+  final meta = <String, DailyAbnormalBucket>{};
+  for (final row in rows) {
+    // 显式白名单：`isAbnormal` 会把 `unmarked` 也算进来，那种行只存在于
+    // 界面推算里，不该出现在导出表上。
+    switch (row.status) {
+      case AttendanceStatus.absent:
+      case AttendanceStatus.late:
+      case AttendanceStatus.earlyLeave:
+      case AttendanceStatus.lateAndEarly:
+      case AttendanceStatus.leave:
+        break;
+      case AttendanceStatus.present:
+      case AttendanceStatus.suspended:
+      case AttendanceStatus.exempt:
+      case AttendanceStatus.unmarked:
+        continue;
+    }
+    final key = '${row.date}|${row.classId ?? ''}|${row.courseId ?? ''}';
+    buckets.putIfAbsent(key, () => <AttendanceLedgerRow>[]).add(row);
+    meta.putIfAbsent(
+      key,
+      () => DailyAbnormalBucket(
+        date: row.date,
+        weekdayLabel: row.weekdayLabel,
+        className: row.className,
+        courseName: row.courseName,
+        rows: const <AttendanceLedgerRow>[],
+      ),
+    );
+  }
+
+  final keys = buckets.keys.toList();
+  for (final key in keys) {
+    buckets[key]!.sort((a, b) {
+      final byTime = (a.startTime ?? '').compareTo(b.startTime ?? '');
+      if (byTime != 0) {
+        return byTime;
+      }
+      return a.studentName.compareTo(b.studentName);
+    });
+  }
+  keys.sort((a, b) {
+    final first = meta[a]!;
+    final second = meta[b]!;
+    final byDate = second.date.compareTo(first.date);
+    if (byDate != 0) {
+      return byDate;
+    }
+    final byTime = (buckets[a]!.first.startTime ?? '')
+        .compareTo(buckets[b]!.first.startTime ?? '');
+    if (byTime != 0) {
+      return byTime;
+    }
+    final byClass = first.className.compareTo(second.className);
+    if (byClass != 0) {
+      return byClass;
+    }
+    return first.courseName.compareTo(second.courseName);
+  });
+
+  return <DailyAbnormalBucket>[
+    for (final key in keys)
+      DailyAbnormalBucket(
+        date: meta[key]!.date,
+        weekdayLabel: meta[key]!.weekdayLabel,
+        className: meta[key]!.className,
+        courseName: meta[key]!.courseName,
+        rows: buckets[key]!,
+      ),
+  ];
+}
+
+/// 把 [groupDailyAbnormal] 的结果摊成导出用的行。
+///
+/// 「谁、什么情况」拼在同一格：`张三（缺席）、李四（迟到，堵车）`。
+/// 备注附在括号里，老师不用再去翻明细表；备注为空时只留状态，
+/// 避免出现"李四（迟到，）"这种半截括号。
+List<Map<String, Object?>> dailyAbnormalRows(
+  List<DailyAbnormalBucket> buckets, {
+  required String Function(AttendanceStatus status) statusLabel,
+}) {
+  return <Map<String, Object?>>[
+    for (final bucket in buckets)
+      <String, Object?>{
+        'date': bucket.date,
+        'weekday': bucket.weekdayLabel,
+        'course_name': bucket.courseName,
+        'class_name': bucket.className,
+        'total': bucket.total,
+        'absent': bucket.absent,
+        'late': bucket.late,
+        'early_leave': bucket.earlyLeave,
+        'late_early': bucket.lateAndEarly,
+        'leave': bucket.leave,
+        'students': bucket.rows
+            .map((row) {
+              final note = (row.note ?? '').trim();
+              final suffix = note.isEmpty
+                  ? statusLabel(row.status)
+                  : '${statusLabel(row.status)}，$note';
+              return '${row.studentName}（$suffix）';
+            })
+            .join('、'),
+      },
+  ];
+}
+
 /// 学生追踪页（工具箱第 3 页）的排序：**异常次数多的先看到**。
 ///
 /// 这一页是"该找谁谈"的入口，不是给分表 —— 所以异常次数优先于出勤率。

@@ -22,6 +22,7 @@ import 'package:schedule_plan/data/repositories/course_repository.dart';
 import 'package:schedule_plan/data/repositories/lesson_repository.dart';
 import 'package:schedule_plan/data/repositories/student_repository.dart';
 import 'package:schedule_plan/data/services/excel_service.dart';
+import 'package:schedule_plan/data/models/attendance_ledger.dart';
 import 'package:schedule_plan/data/services/holiday_service.dart';
 import 'package:schedule_plan/data/services/share_service.dart';
 import 'package:schedule_plan/data/settings_state.dart';
@@ -188,6 +189,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       classes: classes,
       courses: courses,
       abnormal: abnormal,
+      rows: rows,
       ranking: ranking,
       from: from,
       to: to,
@@ -226,15 +228,32 @@ class _StatisticsPageState extends State<StatisticsPage> {
     final l10n = context.l10n;
     try {
       final courseId = _courseFilter == 0 ? null : _courseFilter;
+      // 只用来拼文件名（`数学-高一1班`）；数据本身已在 _load 里按班级筛过
       final classId = _classFilter == 0 ? null : _classFilter;
       final fromDate = app_dates.DateUtils.formatDate(data.from);
       final toDate = app_dates.DateUtils.formatDate(data.to);
-      final summary = await context.read<AttendanceRepository>().exportSummary(
-        fromDate: fromDate,
-        toDate: toDate,
-        classId: classId,
-        courseId: courseId,
+      // 「每日异常」= 哪天几个人、分别是谁什么情况（用户规格第 37 轮）。
+      // 一律用全量台账算，**不跟界面上的状态筛选**：导出是拿去存档、给家长
+      // 看的，用户刚好筛了「迟到」不该让表里只剩迟到。
+      final dailyRows = dailyAbnormalRows(
+        groupDailyAbnormal(data.rows),
+        statusLabel: (status) => statusLabelOf(context, status),
       );
+      final abnormalRows = <Map<String, Object?>>[
+        for (final row in sortLedgerRowsByDate(data.rows))
+          if (row.status != AttendanceStatus.present && !row.status.isLongTerm)
+            <String, Object?>{
+              'date': row.date,
+              'student_name': row.studentName,
+              'student_no': row.studentNo ?? '',
+              'class_name': row.className,
+              'course_name': row.courseName,
+              'start_time': row.startTime ?? '',
+              'end_time': row.endTime ?? '',
+              'status': statusLabelOf(context, row.status),
+              'note': row.note ?? '',
+            },
+      ];
       // 文件名：`20261112-2038-数学-出勤情况.xlsx`；没筛课程就写「全部课程」，
       // 筛了班级再接一段班级名，免得同分钟导出的几个班互相覆盖。
       var courseName = l10n.statAllCourses;
@@ -256,8 +275,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
         }
       }
       final path = await ExcelService().exportAttendanceWorkbook(
-        summaryRows: summary,
-        abnormalRows: data.abnormal,
+        dailyRows: dailyRows,
+        abnormalRows: abnormalRows,
         ranking: data.ranking,
         fromDate: fromDate,
         toDate: toDate,
@@ -1163,6 +1182,7 @@ class _StatisticsData {
     required this.classes,
     required this.courses,
     required this.abnormal,
+    required this.rows,
     required this.ranking,
     required this.from,
     required this.to,
@@ -1172,6 +1192,10 @@ class _StatisticsData {
   final List<ClassInfo> classes;
   final List<Course> courses;
   final List<Map<String, Object?>> abnormal;
+
+  /// 区间内的**全部**台账行（含出勤）——导出「每日异常」要按天分组，
+  /// `abnormal` 是给界面表格用的裸 map，分组还是走类型化的行更稳。
+  final List<AttendanceLedgerRow> rows;
   final List<RiskStudent> ranking;
   final DateTime from;
   final DateTime to;

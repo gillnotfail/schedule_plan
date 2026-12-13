@@ -10,7 +10,6 @@ import 'package:schedule_plan/core/utils/date_utils.dart' as app_dates;
 import 'package:schedule_plan/core/widgets/app_card.dart';
 import 'package:schedule_plan/core/widgets/app_snackbar.dart';
 import 'package:schedule_plan/core/widgets/pulse_loading.dart';
-import 'package:schedule_plan/data/models/attendance.dart';
 import 'package:schedule_plan/data/models/attendance_ledger.dart';
 import 'package:schedule_plan/data/models/china_holiday.dart';
 import 'package:schedule_plan/data/models/student.dart';
@@ -391,14 +390,15 @@ class _StudentLedgerPageState extends State<StudentLedgerPage> {
   Future<void> _export(_StudentArchive data) async {
     final l10n = context.l10n;
     try {
-      final path = await ExcelService().exportAttendanceWorkbook(
-        summaryRows: const <Map<String, Object?>>[],
-        abnormalRows: const <Map<String, Object?>>[],
-        ranking: const <RiskStudent>[],
+      // 个人档案只出「个人流水」一张表：走 `exportTrackWorkbook` 而不是
+      // `exportAttendanceWorkbook`，后者固定带「每日异常 / 异常明细 / 排名」
+      // 三个页签，从一个人的档案导出会多出三张空表。
+      final path = await ExcelService().exportTrackWorkbook(
         fromDate: widget.fromDate,
         toDate: widget.toDate,
-        studentRows: <Map<String, Object?>>[
-          for (final row in data.rows)
+        studentName: data.student.name,
+        detailRows: <Map<String, Object?>>[
+          for (final row in sortLedgerRowsByDate(data.rows))
             <String, Object?>{
               'date': row.date,
               'weekday': row.weekdayLabel,
@@ -409,9 +409,6 @@ class _StudentLedgerPageState extends State<StudentLedgerPage> {
             },
         ],
         formulaNote: l10n.statFormulaLine1,
-        // 文件名：`20261112-2038-张三-出勤档案.xlsx`
-        fileSubject: data.student.name,
-        fileKind: '出勤档案',
       );
       if (!mounted) {
         return;

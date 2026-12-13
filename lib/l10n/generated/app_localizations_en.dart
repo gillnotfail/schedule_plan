@@ -2803,4 +2803,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get backupErrorBroken =>
       'The backup file can\'t be read; it may be damaged';
+
+  @override
+  String get trackRangeRecent180 => 'Last 180 days';
 }

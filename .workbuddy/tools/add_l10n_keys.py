@@ -928,6 +928,11 @@ NEW_KEYS = {
         "zh": "备份文件读不出来，可能已经损坏",
         "en": "The backup file can't be read; it may be damaged",
     },
+    # ---- 第 37 轮：学生出勤记录默认区间 ----
+    "trackRangeRecent180": {
+        "zh": "最近 180 天",
+        "en": "Last 180 days",
+    },
 }
 
 # 需要改口径的旧键（用户规格变了，文案必须跟着走，否则和界面行为对不上）

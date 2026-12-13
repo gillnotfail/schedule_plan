@@ -3,6 +3,53 @@
   "assetsBase": "https://gitee.com/jeo-xie/schedule_plan/releases/download",
   "releases": [
     {
+      "versionCode": 19,
+      "versionName": "1.0.18",
+      "tag": "v1.0.18",
+      "publishedAt": "2026-12-13T21:26:17+08:00",
+      "notes": [
+        "**考勤导出的第一张表换了**：以前是「哪天、什么状态、几个人」这种只有数字的表（例如「2026-11-03 数学 缺席 3」），现在改成**一行一天一课**，直接告诉你「这天几个人异常、分别是谁、什么情况」——例如「张三（缺席）、李四（迟到，堵车）」。缺席、迟到、早退、迟到+早退、请假各占一列，人数能直接核对。",
+        "另外保留一张「异常明细」，逐条列日期、学生、学号、班级、课程、上课时间、状态和备注，要一条条查的时候用它。",
+        "**学生名单里点名字就能看这个孩子的出勤**：点姓名（点整行也行）进入他的出勤记录页，每节课都列出来，正常出勤也在，异常用颜色标出来（左边一条色条 + 右边彩色状态）。默认显示**最近 180 天**，页面顶部可以随时切成「本学期」或自己选起止日期，不用退出去重选。右上角导出，文件名是「导出时间-学生名-出勤记录.xlsx」。",
+        "名单行尾原来的「出勤」图标换成了**铅笔**：改姓名、班级、学号还是走那里。",
+        "修掉学生名单页（以及班级详情、课程列表）在开发版里一打开就白屏的问题：页面初始化那段写法会触发框架断言，正式包里看不出来，开发版必崩。"
+      ],
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "file": "app-arm64-v8a-release.apk",
+          "size": 24614867,
+          "sha256": "24d6725f87cdbbc675bbfb5bab02f79209906c009ba3e5aab371f1178520689b"
+        },
+        {
+          "abi": "armeabi-v7a",
+          "file": "app-armeabi-v7a-release.apk",
+          "size": 22662939,
+          "sha256": "7c5aa26faa45f426329c07260d6335dfa96b52b757df3c243602ca909a7dca9f"
+        }
+      ],
+      "deltas": [
+        {
+          "fromVersionCode": 18,
+          "abi": "arm64-v8a",
+          "file": "patch-18-19-arm64-v8a.spdp",
+          "size": 4185956,
+          "targetSize": 24614867,
+          "sha256": "19038d795f5a29788ab49590e55c914af5aebca49209ee0a27143c362e9042b3",
+          "baseSha256": "90ba1480b846835f7440a0b8686693d04bf2501605cd29fcdb63a9631617614b"
+        },
+        {
+          "fromVersionCode": 18,
+          "abi": "armeabi-v7a",
+          "file": "patch-18-19-armeabi-v7a.spdp",
+          "size": 4638178,
+          "targetSize": 22662939,
+          "sha256": "0cecd24a86d09be4a29678de5af8dfc0a787e9d7f48212813a020a7470bec063",
+          "baseSha256": "3b7d2f9a6af1f07bf01ba66afc6693a0c843cc67947650cba6b92ca265b8595d"
+        }
+      ]
+    },
+    {
       "versionCode": 18,
       "versionName": "1.0.17",
       "tag": "v1.0.17",
@@ -852,7 +899,7 @@
       "deltas": []
     }
   ],
-  "generatedAt": "2026-11-16T20:46:31+08:00",
+  "generatedAt": "2026-12-13T21:26:17+08:00",
   "assetsBases": [
     "https://gitee.com/jeo-xie/schedule_plan/releases/download",
     "https://github.com/gillnotfail/schedule_plan/releases/download"

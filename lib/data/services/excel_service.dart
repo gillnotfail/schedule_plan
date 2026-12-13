@@ -39,14 +39,22 @@ class ExcelService {
   static const List<String> requiredHeaders = <String>['姓名', '班级'];
   static const List<String> optionalHeaders = <String>['学号', '性别'];
 
-  /// 导出三个 Sheet：考勤汇总 / 异常明细 / 学生排名。
+  /// 导出四个 Sheet：每日异常 / 异常明细 / 学生排名 / 出勤率排行。
+  ///
+  /// 第一张表是**用户规格第 37 轮点名要的形状**：一行一天一课，写清
+  /// "这天几个人异常、分别是谁、什么情况"。原来的「班级/状态/人数」
+  /// 汇总表（`2026-11-03 数学 缺席 3`）已经被它替换掉 —— 老师要的是名字，
+  /// 不是那个 3。
+  ///
+  /// [dailyRows] 由 [dailyAbnormalRows] 生成（`attendance_ledger.dart`），
+  /// 这里只负责画表，不在服务层拼文案。
   ///
   /// 返回生成的文件路径，调用方再交给系统分享面板。
   ///
   /// [fileSubject] 决定文件名开头那个"给谁导的"：统计页传课程名，
   /// 学生档案页传学生名（不传就只留时间和内容，见 [buildExportFileName]）。
   Future<String> exportAttendanceWorkbook({
-    required List<Map<String, Object?>> summaryRows,
+    required List<Map<String, Object?>> dailyRows,
     required List<Map<String, Object?>> abnormalRows,
     required List<RiskStudent> ranking,
     required String fromDate,
@@ -58,23 +66,41 @@ class ExcelService {
     String fileKind = '出勤情况',
   }) async {
     final book = Excel.createExcel();
-    book.rename(book.getDefaultSheet() ?? 'Sheet1', '考勤汇总');
+    book.rename(book.getDefaultSheet() ?? 'Sheet1', '每日异常');
 
-    final summary = book['考勤汇总'];
-    summary.appendRow(<CellValue?>[
-      TextCellValue('班级'),
-      TextCellValue('课程'),
+    final daily = book['每日异常'];
+    daily.appendRow(<CellValue?>[
       TextCellValue('日期'),
-      TextCellValue('状态'),
-      TextCellValue('人数'),
+      TextCellValue('星期'),
+      TextCellValue('课程'),
+      TextCellValue('班级'),
+      TextCellValue('异常人数'),
+      TextCellValue('缺席'),
+      TextCellValue('迟到'),
+      TextCellValue('早退'),
+      TextCellValue('迟到+早退'),
+      TextCellValue('请假'),
+      TextCellValue('异常学生与情况'),
     ]);
-    for (final row in summaryRows) {
-      summary.appendRow(<CellValue?>[
-        TextCellValue('${row['class_name'] ?? ''}'),
-        TextCellValue('${row['course_name'] ?? ''}'),
+    for (final row in dailyRows) {
+      daily.appendRow(<CellValue?>[
         TextCellValue('${row['date'] ?? ''}'),
-        TextCellValue('${row['status'] ?? ''}'),
-        IntCellValue((row['cnt'] as int?) ?? 0),
+        TextCellValue('周${row['weekday'] ?? ''}'),
+        TextCellValue('${row['course_name'] ?? ''}'),
+        TextCellValue('${row['class_name'] ?? ''}'),
+        IntCellValue((row['total'] as int?) ?? 0),
+        IntCellValue((row['absent'] as int?) ?? 0),
+        IntCellValue((row['late'] as int?) ?? 0),
+        IntCellValue((row['early_leave'] as int?) ?? 0),
+        IntCellValue((row['late_early'] as int?) ?? 0),
+        IntCellValue((row['leave'] as int?) ?? 0),
+        TextCellValue('${row['students'] ?? ''}'),
+      ]);
+    }
+    if (dailyRows.isEmpty) {
+      // 空表也要写一句，别给老师一个"以为导出坏了"的空页
+      daily.appendRow(<CellValue?>[
+        TextCellValue('$fromDate 至 $toDate 没有异常出勤记录'),
       ]);
     }
 
