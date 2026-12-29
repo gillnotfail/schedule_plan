@@ -750,3 +750,34 @@ Flutter 3.41.6 • channel stable • ...
   `git push gitee` 走不通 → 把 `gitee` 远端改成 `https://gitee.com/jeo-xie/schedule_plan.git`，
   用 `GIT_ASKPASS` 脚本从 `~/.schedule_plan-release.env` 读 `GITEE_TOKEN`（脚本写在 `$TEMP/gitee_askpass.sh`，
   Username 回 `jeo-xie`）；**令牌不要进命令行参数**。现在 gitee 远端已是 https。
+
+## 第 39 轮纠正：考试打分按「课程名单」，不按班级（v1.0.20 / DB v11）
+
+用户原话：「错了，应该是按照课程名单给分，而不是班级。另外，打分的区域可以大一点，背景白。」
+
+- **DB v11**：`exam` 加 `course_id INTEGER`（`REFERENCES course(id) ON DELETE SET NULL`）与
+  `course_name TEXT`；索引 `idx_exam_course`。**不重建 exam 表**（DROP 会级联删 exam_score）。
+  老列 `class_id/class_name` 保留（v10 数据/老备份兜底）：老库 `class_name` 是 NOT NULL，
+  所以 `ExamRepository.createExam` 与新 `Exam.toMap()` 都写 `class_name: ''`、`class_id: null`。
+  `Exam.fromMap`：`course_name` 为空时回落 `class_name`（老考试在列表/成绩页显示当时的班名）。
+- **迁移 v10→v11 必须幂等**：`_migrateV10ToV11` 先 `PRAGMA table_info(exam)` 看有没有列再加；
+  因为 `createExamTable` 常量已是新形状，老库 v2/v3/v4 一路升到 11 时 v9→v10 建出的表已带课程列，
+  不判会 `duplicate column name: course_id`（schedule_authority_test 的三条迁移用例当场挂）。
+- **名单口径**：`CourseRepository.classIdsOfCourse(id)` → `StudentRepository.listByClasses(ids)`，
+  按拼音排序后快照进 `exam_score`。选课程弹层人数用 `studentCountByCourse()`（合班合计）。
+- **界面**：`ExamListPage` 选课程弹层 `_CoursePickerSheet`（课程名 + 「老师 · N 人」，色块取课程色
+  回落 primary）；`ExamSetupPage(course: Course)`；`ExamDetailPage` 标题/导出全用 `exam.courseName`；
+  `ExamExport` 参数改名 `courseName`，文件名 `导出时间-课程名 考试名-考试成绩.xlsx`。
+- **备份**：`BackupSlice.exams` 依赖加 `courses`（原 students + classes）；`backup_service_test`
+  的 resolve 期望改为 `[classes, students, courses, exams]`。
+- **打分卡样式（用户要求"大一点、背景白"）**：`exam_scoring_page._buildStudentCard` 改成
+  白底圆角卡片（`Colors.white` + 浅描边 + 柔和阴影），内部文字用固定深色（ink #1B1F24 /
+  inkMuted #6B7480 / accent #2563EB），头像 96 圆形、姓名 `headlineMedium`、输入框字号 64、
+  上下 padding 28、白底 + 灰描边（聚焦蓝边）。**不跟主题反色**（深夜护眼主题下也要白纸黑字）。
+- **文案**（UPDATE_KEYS）：toolExamDesc「按课程名单逐个打分，自动保存」、examEmptyBody、
+  examPickClassTitle「选择课程」、examPickClassEmpty（指向「设置 → 课程管理」）、
+  examSetupNoStudents（课程没挂班 / 班里没学生两种都说）。键名沿用 examPickClass* 不改。
+- **测试**：exam_repository_test 14 条（新增：v10 老考试回落到班名 + 新考试不写班级列；
+  v10→v11 文件库迁移：老考试与分数不丢、迁移可重复执行、老库 NOT NULL 下新建考试能过）；
+  exam_scoring_test 3 条改走选课程（`Course(name:'高一数学', teacherName:'王老师', classIds:[classId])`）；
+  全量 **607 绿**；analyze 0；l10n 882×2 未增键。

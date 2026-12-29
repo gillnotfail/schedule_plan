@@ -6,19 +6,18 @@
 
 ## 平台 / 需求
 - 唯一规格 `docs/SPEC.md`，**别用「更好的设计」覆盖**。
-- 只做 Android APK（iOS 不验证、不加鸿蒙）；**Windows 上 `README.md`/`readme.md` 是同一文件**。
+- 只做 Android APK（iOS 不验证、不加鸿蒙）。
 
 ## 工具链
-- 提交前 `flutter analyze --no-pub` 零 issue（含 `test/`）+ `flutter test` 全绿（当前 **605**）；
+- 提交前 `flutter analyze --no-pub` 零 issue（含 `test/`）+ `flutter test` 全绿（当前 **607**）；
   **跑前设 `NO_PROXY=localhost,127.0.0.1,::1`**（代理会劫持 flutter_tester 的 WebSocket）。
 - flutter 一律走 `C:\Users\jeo\AppData\Local\Temp\wb_run_flutter.py`（直调 `flutter.BAT`）；
   **以日志最后一行 `=== EXIT n ===` 为准**（PowerShell 承接输出时退出码不可信）。
 - **同一时刻只跑一个 flutter 命令**（并发撞 `sqlite3.dll`，删 `build/native_assets` 重跑）；
   **长命令必须显式给 `timeout`**（默认 120s 就掐，`run_in_background` 不豁免）。
-- **`CreateFile failed 231`（管道耗尽）是进程环境问题**：当场起个 Dart 子进程可判定；处置=用户自己终端跑 .bat。
 - **.bat 里禁止用 `if errorlevel 1` 当门禁**（`flutter.BAT` 成功也返回非 0，会静默跳过后续全部流程）。
 - **导出文件名统一走 `buildExportFileName`**（`导出时间-对象-内容`），禁止手拼；名字过 `sanitizeFilePart`。
-- 批量改代码走独立 .py（每处 `assert 旧串 in s`；CRLF 用 `newline=''` 读）；**同一文件多处改动一条条 Edit**。
+- 批量改代码走独立 .py（每处 `assert 旧串 in s`；CRLF 用 `newline=''`）；**同文件多处改动一条条 Edit**。
 - **`setState` 闭包绝不能返回 Future**（`=> _future = _load()` 在 debug 断言白屏、release 不报）：
   一律块体 + `initState` 直接 `_future = _load()`。`SegmentedButton` 要空选中必须
   `emptySelectionAllowed: true`；**出厂作息只有周一~周五节次**，测试别排周末。
@@ -31,7 +30,7 @@
 ## 数据模型
 - `lesson.period_index` 相对 `class.template_id`；**冲突检测按真实时间重叠，禁止比 period_index**。
 - 时间存 `"HH:mm"`、日期存 `"YYYY-MM-DD"`；考勤唯一键 `(student_id, lesson_id, date)`。
-- DB `version=10`、**18 张表**（`schema_test.dart` 断言数量/顺序，加删表同步改）；加表一律**纯加表加列**；
+- DB `version=11`、**18 张表**（`schema_test.dart` 断言数量/顺序，加删表同步改）；加表一律**纯加表加列**；
   **不动 `migrate()` 的 `rebuildingCourse` 段**（否则 DROP course 级联清空 lesson）。
 - 桌面 sqflite 先 `AppDatabase._ensureDatabaseFactory()`；ff 包 import 要 `hide DatabaseException`。
 - 课程配色唯一口径 `CourseDetail.color`，只走 `parseHexColor`；**铺满一块的地方都要再过 `solidFillColor`**（白字对比度 ≥ 3.2）。
@@ -92,7 +91,10 @@
 - **专注模式只有专注态锁屏**（暂停/休息不锁），`isBreak` 必须进快照；**计时必须墙钟口径**；统计只算 `completed`；
   休息段不写 `focus_session`；`label` 落库稳定 id。**释放锁定必须无条件**（漏 `stopLockTask()` 用户被钉在 App 里，
   第 28 轮真事故）。
-- **考试打分**（`features/exam/`，SPEC 3.14）：建考试时名单**整份快照**进 `exam_score`（score NULL），逐个打分只
-  UPDATE 自己那行 = 自动保存；**NULL=未评 ≠ 0 分**（统计只算非 NULL，及格线=满分×60%）；删学生保分（SET NULL +
-  姓名/学号快照，显示名 COALESCE 现名）；同分跳号（1,2,2,4）；导出 `exportExamWorkbook`（未评留空、结果「未评」）；
-  备份 `BackupSlice.exams` 依赖学生+班级。工具箱第 1 页 **5 张卡**：前 4 张网格、**第 5 张起整行 `_WideToolCard`**。
+- **考试打分**（`features/exam/`，SPEC 3.14）：**按课程给分**（`course_id/course_name`，名单=课程所挂班级学生并集）；
+  v10 旧 `class_name` 兜底显示（新考试写 `''`，老库 NOT NULL）。建考试时名单**整份快照**进
+  `exam_score`（score NULL），逐个打分只 UPDATE 自己那行=自动保存；**NULL=未评 ≠ 0 分**（统计只算非 NULL，
+  及格线=满分×60%）；删学生保分（SET NULL+快照，显示名 COALESCE 现名）；同分跳号（1,2,2,4）；导出
+  `exportExamWorkbook`（未评留空、「未评」）；备份 `BackupSlice.exams` 依赖 学生+班级+课程。
+  打分卡**固定白底深字**（不跟主题反色）；工具箱第 1 页 5 张卡：前 4 网格、第 5 张整行 `_WideToolCard`。
+  **加列迁移先 `PRAGMA table_info`**：建表常量已是新形状，老库 v9→v10→v11 连升会撞重复列。
