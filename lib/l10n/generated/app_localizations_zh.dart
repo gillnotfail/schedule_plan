@@ -2707,4 +2707,207 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trackRangeRecent180 => '最近 180 天';
+
+  @override
+  String get toolExam => '考试打分';
+
+  @override
+  String get toolExamDesc => '按班逐个打分，自动保存';
+
+  @override
+  String get examTitle => '考试打分';
+
+  @override
+  String get examNew => '新建考试';
+
+  @override
+  String get examEmptyTitle => '还没有考试记录';
+
+  @override
+  String get examEmptyBody => '新建一场考试，选好班级就能逐个打分，每打完一个人自动保存。';
+
+  @override
+  String get examPickClassTitle => '选择班级';
+
+  @override
+  String get examPickClassEmpty => '还没有班级，先去「设置 → 班级管理」建一个班';
+
+  @override
+  String examClassStudentCount(int count) {
+    return '$count 人';
+  }
+
+  @override
+  String examListProgress(int scored, int total) {
+    return '已评 $scored/$total';
+  }
+
+  @override
+  String examListAverage(String avg) {
+    return '平均分 $avg';
+  }
+
+  @override
+  String get examListNotStarted => '还没开始打分';
+
+  @override
+  String examListFullScore(String score) {
+    return '满分 $score';
+  }
+
+  @override
+  String get examSetupTitle => '确认名单';
+
+  @override
+  String examSetupRoster(int count) {
+    return '名单（$count 人）';
+  }
+
+  @override
+  String get examSetupRosterHint => '请核对名单，确认无误后设置满分并开始打分';
+
+  @override
+  String get examSetupNoStudents => '这个班还没有学生，先去添加或导入名单';
+
+  @override
+  String get examSetupGoRoster => '去学生名单';
+
+  @override
+  String get examNameLabel => '考试名称';
+
+  @override
+  String get examNameHint => '如：期中考试';
+
+  @override
+  String get examNameRequired => '给这场考试起个名字';
+
+  @override
+  String get examFullScoreLabel => '满分';
+
+  @override
+  String get examFullScoreInvalid => '满分要是大于 0 的数字';
+
+  @override
+  String get examDateLabel => '考试日期';
+
+  @override
+  String get examStartScoring => '确认名单，开始打分';
+
+  @override
+  String examDefaultName(int month, int day) {
+    return '$month月$day日 考试';
+  }
+
+  @override
+  String examScoringProgress(int current, int total) {
+    return '第 $current / $total 人';
+  }
+
+  @override
+  String examScoreInvalid(String full) {
+    return '分数要在 0 到 $full 之间';
+  }
+
+  @override
+  String get examPrevStudent => '上一人';
+
+  @override
+  String get examNextStudent => '下一人';
+
+  @override
+  String get examFinishScoring => '完成';
+
+  @override
+  String get examRosterButton => '名单';
+
+  @override
+  String get examJumpTitle => '跳到某个学生';
+
+  @override
+  String get examUnscored => '未评';
+
+  @override
+  String get examScoreHint => '留空表示暂不打分';
+
+  @override
+  String examSavedValue(String score) {
+    return '已保存：$score';
+  }
+
+  @override
+  String get examDetailTitle => '成绩单';
+
+  @override
+  String get examDetailAverage => '平均分';
+
+  @override
+  String get examDetailHighest => '最高分';
+
+  @override
+  String get examDetailLowest => '最低分';
+
+  @override
+  String get examDetailPassRate => '及格率';
+
+  @override
+  String examDetailScored(int scored, int total) {
+    return '已评 $scored/$total';
+  }
+
+  @override
+  String get examDetailRank => '排名';
+
+  @override
+  String get examDetailStudent => '学生';
+
+  @override
+  String get examDetailScore => '分数';
+
+  @override
+  String get examExport => '导出成绩单';
+
+  @override
+  String get examContinueScoring => '继续打分';
+
+  @override
+  String get examEditScores => '修改分数';
+
+  @override
+  String examFinishedBanner(int total) {
+    return '全部 $total 人已打分，成绩已自动保存';
+  }
+
+  @override
+  String examPartialBanner(int scored, int total) {
+    return '已评 $scored/$total 人，成绩已自动保存，可随时回来继续打分';
+  }
+
+  @override
+  String get examDeleteTitle => '删除这场考试？';
+
+  @override
+  String examDeleteBody(String name, int count) {
+    return '「$name」以及 $count 名学生的分数会一起删除，删了就找不回来。';
+  }
+
+  @override
+  String get examDeleted => '已删除';
+
+  @override
+  String get examRename => '重命名';
+
+  @override
+  String get examRenameTitle => '修改考试名称';
+
+  @override
+  String get examRenameEmpty => '名称不能为空';
+
+  @override
+  String get backupSliceExams => '考试成绩';
+
+  @override
+  String get backupSliceExamsDesc => '每场考试与每名学生的分数';
+
+  @override
+  String get examScoredLabel => '已评';
 }

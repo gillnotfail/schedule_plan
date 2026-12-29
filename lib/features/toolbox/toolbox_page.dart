@@ -17,6 +17,7 @@ import 'package:schedule_plan/data/models/attendance.dart';
 import 'package:schedule_plan/data/models/china_holiday.dart';
 import 'package:schedule_plan/data/models/schedule_event.dart';
 import 'package:schedule_plan/data/services/teaching_insight_service.dart';
+import 'package:schedule_plan/features/exam/exam_list_page.dart';
 import 'package:schedule_plan/features/settings/statistics_settings_page.dart';
 import 'package:schedule_plan/features/statistics/statistics_page.dart';
 import 'package:schedule_plan/features/statistics/student_track_panel.dart';
@@ -214,6 +215,15 @@ class _ToolboxPageState extends State<ToolboxPage> {
         tone: ToolCardTone.green,
         target: const CalendarPage(),
       ),
+      // 第 38 轮（用户规格）：工具页新增「考试打分」——排在第 5 张，
+      // 下面单独用整行宽卡展示（2 列网格放 5 张会空一个角）。
+      _ToolEntry(
+        icon: Icons.grading_rounded,
+        label: l10n.toolExam,
+        description: l10n.toolExamDesc,
+        tone: ToolCardTone.amber,
+        target: const ExamListPage(),
+      ),
     ];
   }
 
@@ -269,6 +279,10 @@ class _ToolboxPageState extends State<ToolboxPage> {
 
   Widget _buildTools(BuildContext context) {
     final entries = _entries(context);
+    // 前四张走 2×2 实色网格；第 5 张起用整行宽卡（第 38 轮新增考试打分），
+    // 免得 2 列网格最后一行缺一个角看起来像"没做完"。
+    final gridEntries = entries.take(4).toList(growable: false);
+    final wideEntries = entries.skip(4).toList(growable: false);
     return ListView(
       padding: const EdgeInsets.only(bottom: AppConstants.spaceL),
       children: <Widget>[
@@ -285,19 +299,32 @@ class _ToolboxPageState extends State<ToolboxPage> {
           crossAxisSpacing: AppConstants.spaceM,
           childAspectRatio: AppConstants.toolCardAspectRatio,
           children: <Widget>[
-            for (var i = 0; i < entries.length; i++)
+            for (var i = 0; i < gridEntries.length; i++)
               StaggeredEntrance(
                 index: i,
-                child: _ToolCard(entry: entries[i]),
+                child: _ToolCard(entry: gridEntries[i]),
               ),
           ],
         ),
+        for (var i = 0; i < wideEntries.length; i++)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppConstants.spaceL,
+              0,
+              AppConstants.spaceL,
+              AppConstants.spaceM,
+            ),
+            child: StaggeredEntrance(
+              index: gridEntries.length + i,
+              child: _WideToolCard(entry: wideEntries[i]),
+            ),
+          ),
         // 用户规格（第 21 轮）：四张卡下面留白太多，补一张低饱和的语录大卡片，
         // 点它换一句、切回本页也换一句。换句信号走 [_quoteSeed]。
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppConstants.spaceL,
-            AppConstants.spaceS,
+            AppConstants.spaceXs,
             AppConstants.spaceL,
             AppConstants.spaceXs,
           ),
@@ -703,6 +730,93 @@ class _ToolCard extends StatelessWidget {
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.85),
                   height: 1.25,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 整行宽的实色工具卡（第 38 轮「考试打分」用）。
+///
+/// 版式与 [_ToolCard] 同一套（同色系渐变 + 白字 + 白色半透明图标块），
+/// 只是从"方块"改成"横条"：图标在左、标题与一句说明居中、右侧箭头。
+class _WideToolCard extends StatelessWidget {
+  const _WideToolCard({required this.entry});
+
+  final _ToolEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gradient = entry.tone.gradientFor(theme.brightness);
+    return SquishyTap(
+      onTap: () => pushAppPage(context, entry.target),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: gradient,
+          ),
+          borderRadius: BorderRadius.circular(AppRadii.squircel),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppConstants.spaceM),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  borderRadius: AppRadii.tileAll,
+                ),
+                child: Icon(entry.icon, color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: AppConstants.spaceM),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      entry.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      entry.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppConstants.spaceS),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 12,
+                  color: Colors.white,
                 ),
               ),
             ],

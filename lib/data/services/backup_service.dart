@@ -59,6 +59,10 @@ enum BackupSlice {
   /// 考勤记录：一天天点出来的历史。
   attendance,
 
+  /// 考试成绩（第 38 轮）：每场考试与每名学生的分数。
+  /// 依赖学生与班级（考试挂班级、分数挂学生，恢复时外键要先到位）。
+  exams,
+
   /// 表现标签（星级评价）。
   tags,
 
@@ -107,6 +111,10 @@ const Map<BackupSlice, _SliceSpec> _sliceSpecs = <BackupSlice, _SliceSpec>{
     <String>['attendance_record'],
     <BackupSlice>{BackupSlice.students, BackupSlice.timetable},
   ),
+  BackupSlice.exams: _SliceSpec(
+    <String>['exam', 'exam_score'],
+    <BackupSlice>{BackupSlice.students, BackupSlice.classes},
+  ),
   BackupSlice.tags: _SliceSpec(
     <String>['student_tag_record'],
     <BackupSlice>{BackupSlice.students},
@@ -124,6 +132,7 @@ const Map<BackupSlice, String> _countTableOf = <BackupSlice, String>{
   BackupSlice.courses: 'course',
   BackupSlice.timetable: 'lesson',
   BackupSlice.attendance: 'attendance_record',
+  BackupSlice.exams: 'exam',
   BackupSlice.tags: 'student_tag_record',
   BackupSlice.settings: 'app_settings',
 };

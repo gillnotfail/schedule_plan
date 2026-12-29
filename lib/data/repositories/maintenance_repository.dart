@@ -19,6 +19,8 @@ class MaintenanceRepository {
   Future<void> clearAllData() async {
     final db = await _database;
     const tables = <String>[
+      // 考试成绩跟着业务数据一起清（`exam_score` 随 `exam` 级联删除）
+      'exam',
       'attendance_record',
       'student_tag_record',
       'lesson',

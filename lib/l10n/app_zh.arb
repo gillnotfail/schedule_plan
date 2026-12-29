@@ -1682,5 +1682,173 @@
       }
     }
   },
-  "trackRangeRecent180": "最近 180 天"
+  "trackRangeRecent180": "最近 180 天",
+  "toolExam": "考试打分",
+  "toolExamDesc": "按班逐个打分，自动保存",
+  "examTitle": "考试打分",
+  "examNew": "新建考试",
+  "examEmptyTitle": "还没有考试记录",
+  "examEmptyBody": "新建一场考试，选好班级就能逐个打分，每打完一个人自动保存。",
+  "examPickClassTitle": "选择班级",
+  "examPickClassEmpty": "还没有班级，先去「设置 → 班级管理」建一个班",
+  "examClassStudentCount": "{count} 人",
+  "examListProgress": "已评 {scored}/{total}",
+  "examListAverage": "平均分 {avg}",
+  "examListNotStarted": "还没开始打分",
+  "examListFullScore": "满分 {score}",
+  "examSetupTitle": "确认名单",
+  "examSetupRoster": "名单（{count} 人）",
+  "examSetupRosterHint": "请核对名单，确认无误后设置满分并开始打分",
+  "examSetupNoStudents": "这个班还没有学生，先去添加或导入名单",
+  "examSetupGoRoster": "去学生名单",
+  "examNameLabel": "考试名称",
+  "examNameHint": "如：期中考试",
+  "examNameRequired": "给这场考试起个名字",
+  "examFullScoreLabel": "满分",
+  "examFullScoreInvalid": "满分要是大于 0 的数字",
+  "examDateLabel": "考试日期",
+  "examStartScoring": "确认名单，开始打分",
+  "examDefaultName": "{month}月{day}日 考试",
+  "examScoringProgress": "第 {current} / {total} 人",
+  "examScoreInvalid": "分数要在 0 到 {full} 之间",
+  "examPrevStudent": "上一人",
+  "examNextStudent": "下一人",
+  "examFinishScoring": "完成",
+  "examRosterButton": "名单",
+  "examJumpTitle": "跳到某个学生",
+  "examUnscored": "未评",
+  "examScoreHint": "留空表示暂不打分",
+  "examSavedValue": "已保存：{score}",
+  "examDetailTitle": "成绩单",
+  "examDetailAverage": "平均分",
+  "examDetailHighest": "最高分",
+  "examDetailLowest": "最低分",
+  "examDetailPassRate": "及格率",
+  "examDetailScored": "已评 {scored}/{total}",
+  "examDetailRank": "排名",
+  "examDetailStudent": "学生",
+  "examDetailScore": "分数",
+  "examExport": "导出成绩单",
+  "examContinueScoring": "继续打分",
+  "examEditScores": "修改分数",
+  "examFinishedBanner": "全部 {total} 人已打分，成绩已自动保存",
+  "examPartialBanner": "已评 {scored}/{total} 人，成绩已自动保存，可随时回来继续打分",
+  "examDeleteTitle": "删除这场考试？",
+  "examDeleteBody": "「{name}」以及 {count} 名学生的分数会一起删除，删了就找不回来。",
+  "examDeleted": "已删除",
+  "examRename": "重命名",
+  "examRenameTitle": "修改考试名称",
+  "examRenameEmpty": "名称不能为空",
+  "backupSliceExams": "考试成绩",
+  "backupSliceExamsDesc": "每场考试与每名学生的分数",
+  "@examClassStudentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@examListProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examListAverage": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      }
+    }
+  },
+  "@examListFullScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@examSetupRoster": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@examDefaultName": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@examScoringProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examScoreInvalid": {
+    "placeholders": {
+      "full": {
+        "type": "String"
+      }
+    }
+  },
+  "@examSavedValue": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@examDetailScored": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examFinishedBanner": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examPartialBanner": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examScoredLabel": "已评"
 }

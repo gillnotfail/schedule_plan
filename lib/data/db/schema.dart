@@ -32,7 +32,48 @@ abstract final class DatabaseSchema {
   /// v8 -> v9：`focus_session` 增加 `label`（这次专注叫什么）与 `category`
   /// （健康 / 工作效率 / 生活应用 三类）。纯加列、可空——老记录没有名字是
   /// 正常语义，不是缺失，所以不回填。
-  static const int version = 9;
+  /// v9 -> v10：新增 `exam` 与 `exam_score`——「考试打分」（用户规格第 38 轮）。
+  /// 纯加表，不动老表：一场考试一行（班级、满分、日期），每名学生的分数
+  /// 单独一行（含姓名/学号快照），一个学生打完自动落一行。
+  static const int version = 10;
+
+  /// 考试（一场考试：某班、某次、满分多少）建表语句。
+  ///
+  /// `class_id` 用 `ON DELETE SET NULL` + `class_name` 快照：班级被删了，
+  /// 成绩单仍然读得懂是哪个班的；`exam_score` 跟着考试级联删除。
+  static const String createExamTable = '''
+    CREATE TABLE IF NOT EXISTS exam (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      class_id INTEGER REFERENCES class(id) ON DELETE SET NULL,
+      class_name TEXT NOT NULL,
+      full_score REAL NOT NULL,
+      exam_date TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+    ''';
+
+  /// 考试成绩（考试 × 学生，每行一个学生）。
+  ///
+  /// - `score` 为空 = **还没打分**（不是 0 分，两者必须分得开）；
+  /// - `student_id` 可空 + `student_name` / `student_no` 快照：学生被删掉，
+  ///   分数记录仍留作历史；学生改名后查询时以学生表为准（见仓储的 COALESCE）；
+  /// - `UNIQUE(exam_id, student_id)`：同一场考试同一学生只有一行，
+  ///   自动保存就是覆盖这一行，不会越打越多行。
+  static const String createExamScoreTable = '''
+    CREATE TABLE IF NOT EXISTS exam_score (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      exam_id INTEGER NOT NULL REFERENCES exam(id) ON DELETE CASCADE,
+      student_id INTEGER REFERENCES student(id) ON DELETE SET NULL,
+      student_name TEXT NOT NULL,
+      student_no TEXT,
+      score REAL,
+      scored_at INTEGER,
+      updated_at INTEGER,
+      UNIQUE(exam_id, student_id)
+    )
+    ''';
 
   /// 首次建库时写入的默认作息模板名称（种子数据，非界面文案）。
   static const String _seedTemplateName = '默认作息';
@@ -264,6 +305,9 @@ abstract final class DatabaseSchema {
       fetched_at INTEGER NOT NULL
     )
     ''',
+    // 3.20 考试与考试成绩（用户规格第 38 轮「考试打分」）
+    createExamTable,
+    createExamScoreTable,
   ];
 
   /// 索引：加速常用查询（readme 3.5 明确要求两个索引）。
@@ -283,6 +327,10 @@ abstract final class DatabaseSchema {
     'CREATE INDEX IF NOT EXISTS idx_course_status_student ON student_course_status(student_id)',
     // 节假日缓存按年整批替换 / 按年查新鲜度，不建索引就是每次全表扫
     'CREATE INDEX IF NOT EXISTS idx_holiday_year ON holiday_day(year)',
+    // 考试列表 / 成绩单查询：按考试取全部学生分数是最高频的一条
+    'CREATE INDEX IF NOT EXISTS idx_exam_class ON exam(class_id)',
+    'CREATE INDEX IF NOT EXISTS idx_exam_score_exam ON exam_score(exam_id)',
+    'CREATE INDEX IF NOT EXISTS idx_exam_score_student ON exam_score(student_id)',
   ];
 
   /// 建库：整段包在事务中，任何一步失败整体回滚。
@@ -351,6 +399,9 @@ abstract final class DatabaseSchema {
         }
         if (from < 9 && to >= 9) {
           await _migrateV8ToV9(txn);
+        }
+        if (from < 10 && to >= 10) {
+          await _migrateV9ToV10(txn);
         }
       });
     } catch (error, stack) {
@@ -616,6 +667,25 @@ abstract final class DatabaseSchema {
       await txn.execute('ALTER TABLE focus_session ADD COLUMN category TEXT');
     }
     AppLogger.i('v8 -> v9 迁移完成：focus_session 增加 label / category');
+  }
+
+  /// v9 -> v10：新增 `exam` 与 `exam_score`（考试打分）。
+  ///
+  /// 纯加表，不重建、不回填：老库升级上来直接多两张空表，
+  /// 跟节假日缓存（v6 -> v7）同一套路，重跑也不会报错。
+  static Future<void> _migrateV9ToV10(Transaction txn) async {
+    await txn.execute(createExamTable);
+    await txn.execute(createExamScoreTable);
+    await txn.execute(
+      'CREATE INDEX IF NOT EXISTS idx_exam_class ON exam(class_id)',
+    );
+    await txn.execute(
+      'CREATE INDEX IF NOT EXISTS idx_exam_score_exam ON exam_score(exam_id)',
+    );
+    await txn.execute(
+      'CREATE INDEX IF NOT EXISTS idx_exam_score_student ON exam_score(student_id)',
+    );
+    AppLogger.i('v9 -> v10 迁移完成：新增 exam / exam_score（考试打分）');
   }
 
   /// 迁移后一致性校验：

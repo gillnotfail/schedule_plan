@@ -10,6 +10,7 @@ import 'package:schedule_plan/core/theme/theme_controller.dart';
 import 'package:schedule_plan/data/repositories/attendance_repository.dart';
 import 'package:schedule_plan/data/repositories/class_repository.dart';
 import 'package:schedule_plan/data/repositories/course_repository.dart';
+import 'package:schedule_plan/data/repositories/exam_repository.dart';
 import 'package:schedule_plan/data/repositories/import_log_repository.dart';
 import 'package:schedule_plan/data/repositories/lesson_repository.dart';
 import 'package:schedule_plan/data/repositories/schedule_event_repository.dart';
@@ -46,6 +47,7 @@ class AppDependencies {
   late final LessonRepository lessons;
   late final StudentRepository students;
   late final AttendanceRepository attendance;
+  late final ExamRepository exams;
   late final TodoRepository todos;
   late final ScheduleEventRepository events;
   late final ImportLogRepository importLogs;
@@ -78,6 +80,7 @@ class AppDependencies {
     deps.lessons = LessonRepository();
     deps.students = StudentRepository();
     deps.attendance = AttendanceRepository();
+    deps.exams = ExamRepository();
     deps.todos = TodoRepository();
     deps.events = ScheduleEventRepository();
     deps.importLogs = ImportLogRepository();
@@ -160,6 +163,7 @@ class AppDependenciesScope extends StatelessWidget {
         Provider<LessonRepository>.value(value: dependencies.lessons),
         Provider<StudentRepository>.value(value: dependencies.students),
         Provider<AttendanceRepository>.value(value: dependencies.attendance),
+        Provider<ExamRepository>.value(value: dependencies.exams),
         Provider<TodoRepository>.value(value: dependencies.todos),
         Provider<ScheduleEventRepository>.value(value: dependencies.events),
         Provider<ImportLogRepository>.value(value: dependencies.importLogs),

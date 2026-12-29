@@ -136,13 +136,13 @@ void main() {
     );
   }
 
-  testWidgets('进来默认全选：八个复选框（含全选）都是选中的', (tester) async {
+  testWidgets('进来默认全选：九个复选框（含全选）都是选中的', (tester) async {
     useTallWindow(tester);
     await tester.pumpWidget(host(service));
     await tester.pumpAndSettle();
 
     final boxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
-    expect(boxes.length, 8, reason: '全选 1 行 + 7 个条目');
+    expect(boxes.length, 9, reason: '全选 1 行 + 8 个条目');
     expect(boxes.every((box) => box.value == true), isTrue);
   });
 

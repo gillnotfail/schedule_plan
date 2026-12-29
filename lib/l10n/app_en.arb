@@ -1682,5 +1682,173 @@
       }
     }
   },
-  "trackRangeRecent180": "Last 180 days"
+  "trackRangeRecent180": "Last 180 days",
+  "toolExam": "Exam scoring",
+  "toolExamDesc": "Score a class one by one, auto-saved",
+  "examTitle": "Exam scoring",
+  "examNew": "New exam",
+  "examEmptyTitle": "No exams yet",
+  "examEmptyBody": "Create an exam and pick a class to score students one by one; every score saves automatically.",
+  "examPickClassTitle": "Choose a class",
+  "examPickClassEmpty": "No classes yet — create one in Settings → Class management",
+  "examClassStudentCount": "{count} students",
+  "examListProgress": "Scored {scored}/{total}",
+  "examListAverage": "Avg {avg}",
+  "examListNotStarted": "Not scored yet",
+  "examListFullScore": "Out of {score}",
+  "examSetupTitle": "Confirm roster",
+  "examSetupRoster": "Roster ({count})",
+  "examSetupRosterHint": "Check the roster, then set the full score and start",
+  "examSetupNoStudents": "No students in this class yet — add or import a roster first",
+  "examSetupGoRoster": "Open student roster",
+  "examNameLabel": "Exam name",
+  "examNameHint": "e.g. Midterm",
+  "examNameRequired": "Give this exam a name",
+  "examFullScoreLabel": "Full score",
+  "examFullScoreInvalid": "Full score must be a number above 0",
+  "examDateLabel": "Exam date",
+  "examStartScoring": "Confirm roster & start",
+  "examDefaultName": "Exam on {month}/{day}",
+  "examScoringProgress": "{current} of {total}",
+  "examScoreInvalid": "Score must be between 0 and {full}",
+  "examPrevStudent": "Previous",
+  "examNextStudent": "Next",
+  "examFinishScoring": "Finish",
+  "examRosterButton": "Roster",
+  "examJumpTitle": "Jump to a student",
+  "examUnscored": "Not scored",
+  "examScoreHint": "Leave blank to skip for now",
+  "examSavedValue": "Saved: {score}",
+  "examDetailTitle": "Scores",
+  "examDetailAverage": "Average",
+  "examDetailHighest": "Highest",
+  "examDetailLowest": "Lowest",
+  "examDetailPassRate": "Pass rate",
+  "examDetailScored": "Scored {scored}/{total}",
+  "examDetailRank": "Rank",
+  "examDetailStudent": "Student",
+  "examDetailScore": "Score",
+  "examExport": "Export scores",
+  "examContinueScoring": "Continue scoring",
+  "examEditScores": "Edit scores",
+  "examFinishedBanner": "All {total} students scored — saved automatically",
+  "examPartialBanner": "{scored} of {total} scored — saved automatically; come back anytime",
+  "examDeleteTitle": "Delete this exam?",
+  "examDeleteBody": "\"{name}\" and the {count} students' scores will be deleted for good.",
+  "examDeleted": "Deleted",
+  "examRename": "Rename",
+  "examRenameTitle": "Rename exam",
+  "examRenameEmpty": "Name can't be empty",
+  "backupSliceExams": "Exam scores",
+  "backupSliceExamsDesc": "Each exam and every student's score",
+  "@examClassStudentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@examListProgress": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examListAverage": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      }
+    }
+  },
+  "@examListFullScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@examSetupRoster": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@examDefaultName": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "@examScoringProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examScoreInvalid": {
+    "placeholders": {
+      "full": {
+        "type": "String"
+      }
+    }
+  },
+  "@examSavedValue": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "@examDetailScored": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examFinishedBanner": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examPartialBanner": {
+    "placeholders": {
+      "scored": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@examDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examScoredLabel": "Scored"
 }

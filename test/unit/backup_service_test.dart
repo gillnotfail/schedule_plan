@@ -124,6 +124,18 @@ void main() {
       );
     });
 
+    test('只勾考试成绩：自动带上班级与学生', () {
+      expect(
+        service.resolve(<BackupSlice>[BackupSlice.exams]),
+        <BackupSlice>[
+          BackupSlice.classes,
+          BackupSlice.students,
+          BackupSlice.exams,
+        ],
+        reason: '考试挂班级、分数挂学生，少了它们恢复时外键过不去',
+      );
+    });
+
     test('全选就是全部条目，顺序稳定', () {
       expect(
         service.resolve(BackupSlice.values),
@@ -180,6 +192,51 @@ void main() {
       expect(counts[BackupSlice.attendance], 1);
       // 偏好设置只数"非运行时"的那条
       expect(counts[BackupSlice.settings], 1);
+    });
+
+    test('考试成绩能整份备份再恢复（含学生快照）', () async {
+      await _seed(db);
+      await db.insert('exam', <String, Object?>{
+        'id': 1,
+        'name': '期中考试',
+        'class_id': 1,
+        'class_name': '高一(1)班',
+        'full_score': 100.0,
+        'exam_date': '2026-11-10',
+        'created_at': 1,
+        'updated_at': 1,
+      });
+      await db.insert('exam_score', <String, Object?>{
+        'id': 1,
+        'exam_id': 1,
+        'student_id': 1,
+        'student_name': '张三',
+        'student_no': '2026001',
+        'score': 92.5,
+        'scored_at': 1,
+        'updated_at': 1,
+      });
+
+      final counts = await service.countRows();
+      expect(counts[BackupSlice.exams], 1, reason: '按考试场数算，不按分数行数');
+
+      final bundle = await service.collect(<BackupSlice>[BackupSlice.exams]);
+      expect(bundle.contains(BackupSlice.exams), isTrue);
+      expect(bundle.countOf('exam'), 1);
+      expect(bundle.countOf('exam_score'), 1);
+
+      final restored = service.decode(service.encode(bundle));
+      final fresh = await _openMemoryDb();
+      try {
+        final report = await service.restore(restored, database: fresh);
+        expect(report.countOf('exam'), 1);
+        expect(report.countOf('exam_score'), 1);
+        final rows = await fresh.query('exam_score');
+        expect(rows.single['score'], 92.5);
+        expect(rows.single['student_name'], '张三');
+      } finally {
+        await fresh.close();
+      }
     });
   });
 

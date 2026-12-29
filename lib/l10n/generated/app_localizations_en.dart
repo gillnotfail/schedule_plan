@@ -2806,4 +2806,211 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackRangeRecent180 => 'Last 180 days';
+
+  @override
+  String get toolExam => 'Exam scoring';
+
+  @override
+  String get toolExamDesc => 'Score a class one by one, auto-saved';
+
+  @override
+  String get examTitle => 'Exam scoring';
+
+  @override
+  String get examNew => 'New exam';
+
+  @override
+  String get examEmptyTitle => 'No exams yet';
+
+  @override
+  String get examEmptyBody =>
+      'Create an exam and pick a class to score students one by one; every score saves automatically.';
+
+  @override
+  String get examPickClassTitle => 'Choose a class';
+
+  @override
+  String get examPickClassEmpty =>
+      'No classes yet — create one in Settings → Class management';
+
+  @override
+  String examClassStudentCount(int count) {
+    return '$count students';
+  }
+
+  @override
+  String examListProgress(int scored, int total) {
+    return 'Scored $scored/$total';
+  }
+
+  @override
+  String examListAverage(String avg) {
+    return 'Avg $avg';
+  }
+
+  @override
+  String get examListNotStarted => 'Not scored yet';
+
+  @override
+  String examListFullScore(String score) {
+    return 'Out of $score';
+  }
+
+  @override
+  String get examSetupTitle => 'Confirm roster';
+
+  @override
+  String examSetupRoster(int count) {
+    return 'Roster ($count)';
+  }
+
+  @override
+  String get examSetupRosterHint =>
+      'Check the roster, then set the full score and start';
+
+  @override
+  String get examSetupNoStudents =>
+      'No students in this class yet — add or import a roster first';
+
+  @override
+  String get examSetupGoRoster => 'Open student roster';
+
+  @override
+  String get examNameLabel => 'Exam name';
+
+  @override
+  String get examNameHint => 'e.g. Midterm';
+
+  @override
+  String get examNameRequired => 'Give this exam a name';
+
+  @override
+  String get examFullScoreLabel => 'Full score';
+
+  @override
+  String get examFullScoreInvalid => 'Full score must be a number above 0';
+
+  @override
+  String get examDateLabel => 'Exam date';
+
+  @override
+  String get examStartScoring => 'Confirm roster & start';
+
+  @override
+  String examDefaultName(int month, int day) {
+    return 'Exam on $month/$day';
+  }
+
+  @override
+  String examScoringProgress(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String examScoreInvalid(String full) {
+    return 'Score must be between 0 and $full';
+  }
+
+  @override
+  String get examPrevStudent => 'Previous';
+
+  @override
+  String get examNextStudent => 'Next';
+
+  @override
+  String get examFinishScoring => 'Finish';
+
+  @override
+  String get examRosterButton => 'Roster';
+
+  @override
+  String get examJumpTitle => 'Jump to a student';
+
+  @override
+  String get examUnscored => 'Not scored';
+
+  @override
+  String get examScoreHint => 'Leave blank to skip for now';
+
+  @override
+  String examSavedValue(String score) {
+    return 'Saved: $score';
+  }
+
+  @override
+  String get examDetailTitle => 'Scores';
+
+  @override
+  String get examDetailAverage => 'Average';
+
+  @override
+  String get examDetailHighest => 'Highest';
+
+  @override
+  String get examDetailLowest => 'Lowest';
+
+  @override
+  String get examDetailPassRate => 'Pass rate';
+
+  @override
+  String examDetailScored(int scored, int total) {
+    return 'Scored $scored/$total';
+  }
+
+  @override
+  String get examDetailRank => 'Rank';
+
+  @override
+  String get examDetailStudent => 'Student';
+
+  @override
+  String get examDetailScore => 'Score';
+
+  @override
+  String get examExport => 'Export scores';
+
+  @override
+  String get examContinueScoring => 'Continue scoring';
+
+  @override
+  String get examEditScores => 'Edit scores';
+
+  @override
+  String examFinishedBanner(int total) {
+    return 'All $total students scored — saved automatically';
+  }
+
+  @override
+  String examPartialBanner(int scored, int total) {
+    return '$scored of $total scored — saved automatically; come back anytime';
+  }
+
+  @override
+  String get examDeleteTitle => 'Delete this exam?';
+
+  @override
+  String examDeleteBody(String name, int count) {
+    return '\"$name\" and the $count students\' scores will be deleted for good.';
+  }
+
+  @override
+  String get examDeleted => 'Deleted';
+
+  @override
+  String get examRename => 'Rename';
+
+  @override
+  String get examRenameTitle => 'Rename exam';
+
+  @override
+  String get examRenameEmpty => 'Name can\'t be empty';
+
+  @override
+  String get backupSliceExams => 'Exam scores';
+
+  @override
+  String get backupSliceExamsDesc => 'Each exam and every student\'s score';
+
+  @override
+  String get examScoredLabel => 'Scored';
 }

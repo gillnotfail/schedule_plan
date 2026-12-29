@@ -5045,6 +5045,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last 180 days'**
   String get trackRangeRecent180;
+
+  /// No description provided for @toolExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam scoring'**
+  String get toolExam;
+
+  /// No description provided for @toolExamDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Score a class one by one, auto-saved'**
+  String get toolExamDesc;
+
+  /// No description provided for @examTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam scoring'**
+  String get examTitle;
+
+  /// No description provided for @examNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New exam'**
+  String get examNew;
+
+  /// No description provided for @examEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No exams yet'**
+  String get examEmptyTitle;
+
+  /// No description provided for @examEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an exam and pick a class to score students one by one; every score saves automatically.'**
+  String get examEmptyBody;
+
+  /// No description provided for @examPickClassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a class'**
+  String get examPickClassTitle;
+
+  /// No description provided for @examPickClassEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes yet — create one in Settings → Class management'**
+  String get examPickClassEmpty;
+
+  /// No description provided for @examClassStudentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} students'**
+  String examClassStudentCount(int count);
+
+  /// No description provided for @examListProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Scored {scored}/{total}'**
+  String examListProgress(int scored, int total);
+
+  /// No description provided for @examListAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg {avg}'**
+  String examListAverage(String avg);
+
+  /// No description provided for @examListNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scored yet'**
+  String get examListNotStarted;
+
+  /// No description provided for @examListFullScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of {score}'**
+  String examListFullScore(String score);
+
+  /// No description provided for @examSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm roster'**
+  String get examSetupTitle;
+
+  /// No description provided for @examSetupRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster ({count})'**
+  String examSetupRoster(int count);
+
+  /// No description provided for @examSetupRosterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the roster, then set the full score and start'**
+  String get examSetupRosterHint;
+
+  /// No description provided for @examSetupNoStudents.
+  ///
+  /// In en, this message translates to:
+  /// **'No students in this class yet — add or import a roster first'**
+  String get examSetupNoStudents;
+
+  /// No description provided for @examSetupGoRoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Open student roster'**
+  String get examSetupGoRoster;
+
+  /// No description provided for @examNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam name'**
+  String get examNameLabel;
+
+  /// No description provided for @examNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Midterm'**
+  String get examNameHint;
+
+  /// No description provided for @examNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this exam a name'**
+  String get examNameRequired;
+
+  /// No description provided for @examFullScoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full score'**
+  String get examFullScoreLabel;
+
+  /// No description provided for @examFullScoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Full score must be a number above 0'**
+  String get examFullScoreInvalid;
+
+  /// No description provided for @examDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam date'**
+  String get examDateLabel;
+
+  /// No description provided for @examStartScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm roster & start'**
+  String get examStartScoring;
+
+  /// No description provided for @examDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam on {month}/{day}'**
+  String examDefaultName(int month, int day);
+
+  /// No description provided for @examScoringProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String examScoringProgress(int current, int total);
+
+  /// No description provided for @examScoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Score must be between 0 and {full}'**
+  String examScoreInvalid(String full);
+
+  /// No description provided for @examPrevStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get examPrevStudent;
+
+  /// No description provided for @examNextStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get examNextStudent;
+
+  /// No description provided for @examFinishScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get examFinishScoring;
+
+  /// No description provided for @examRosterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Roster'**
+  String get examRosterButton;
+
+  /// No description provided for @examJumpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to a student'**
+  String get examJumpTitle;
+
+  /// No description provided for @examUnscored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scored'**
+  String get examUnscored;
+
+  /// No description provided for @examScoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to skip for now'**
+  String get examScoreHint;
+
+  /// No description provided for @examSavedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {score}'**
+  String examSavedValue(String score);
+
+  /// No description provided for @examDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scores'**
+  String get examDetailTitle;
+
+  /// No description provided for @examDetailAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get examDetailAverage;
+
+  /// No description provided for @examDetailHighest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get examDetailHighest;
+
+  /// No description provided for @examDetailLowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get examDetailLowest;
+
+  /// No description provided for @examDetailPassRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass rate'**
+  String get examDetailPassRate;
+
+  /// No description provided for @examDetailScored.
+  ///
+  /// In en, this message translates to:
+  /// **'Scored {scored}/{total}'**
+  String examDetailScored(int scored, int total);
+
+  /// No description provided for @examDetailRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Rank'**
+  String get examDetailRank;
+
+  /// No description provided for @examDetailStudent.
+  ///
+  /// In en, this message translates to:
+  /// **'Student'**
+  String get examDetailStudent;
+
+  /// No description provided for @examDetailScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get examDetailScore;
+
+  /// No description provided for @examExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export scores'**
+  String get examExport;
+
+  /// No description provided for @examContinueScoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue scoring'**
+  String get examContinueScoring;
+
+  /// No description provided for @examEditScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit scores'**
+  String get examEditScores;
+
+  /// No description provided for @examFinishedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} students scored — saved automatically'**
+  String examFinishedBanner(int total);
+
+  /// No description provided for @examPartialBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{scored} of {total} scored — saved automatically; come back anytime'**
+  String examPartialBanner(int scored, int total);
+
+  /// No description provided for @examDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this exam?'**
+  String get examDeleteTitle;
+
+  /// No description provided for @examDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" and the {count} students\' scores will be deleted for good.'**
+  String examDeleteBody(String name, int count);
+
+  /// No description provided for @examDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get examDeleted;
+
+  /// No description provided for @examRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get examRename;
+
+  /// No description provided for @examRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename exam'**
+  String get examRenameTitle;
+
+  /// No description provided for @examRenameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name can\'t be empty'**
+  String get examRenameEmpty;
+
+  /// No description provided for @backupSliceExams.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam scores'**
+  String get backupSliceExams;
+
+  /// No description provided for @backupSliceExamsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Each exam and every student\'s score'**
+  String get backupSliceExamsDesc;
+
+  /// No description provided for @examScoredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scored'**
+  String get examScoredLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -264,6 +264,7 @@ class _BackupPageState extends State<BackupPage> {
       BackupSlice.courses => l10n.backupSliceCourses,
       BackupSlice.timetable => l10n.backupSliceTimetable,
       BackupSlice.attendance => l10n.backupSliceAttendance,
+      BackupSlice.exams => l10n.backupSliceExams,
       BackupSlice.tags => l10n.backupSliceTags,
       BackupSlice.settings => l10n.backupSliceSettings,
     };
@@ -277,6 +278,7 @@ class _BackupPageState extends State<BackupPage> {
       BackupSlice.courses => l10n.backupSliceCoursesDesc,
       BackupSlice.timetable => l10n.backupSliceTimetableDesc,
       BackupSlice.attendance => l10n.backupSliceAttendanceDesc,
+      BackupSlice.exams => l10n.backupSliceExamsDesc,
       BackupSlice.tags => l10n.backupSliceTagsDesc,
       BackupSlice.settings => l10n.backupSliceSettingsDesc,
     };
@@ -288,6 +290,7 @@ class _BackupPageState extends State<BackupPage> {
         BackupSlice.courses => Icons.menu_book_outlined,
         BackupSlice.timetable => Icons.calendar_month_outlined,
         BackupSlice.attendance => Icons.how_to_reg_outlined,
+        BackupSlice.exams => Icons.assignment_outlined,
         BackupSlice.tags => Icons.star_outline_rounded,
         BackupSlice.settings => Icons.tune_rounded,
       };

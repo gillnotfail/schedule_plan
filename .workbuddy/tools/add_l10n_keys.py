@@ -933,6 +933,111 @@ NEW_KEYS = {
         "zh": "最近 180 天",
         "en": "Last 180 days",
     },
+    # ---- 第 38 轮：考试打分 ----
+    "toolExam": {"zh": "考试打分", "en": "Exam scoring"},
+    "toolExamDesc": {
+        "zh": "按班逐个打分，自动保存",
+        "en": "Score a class one by one, auto-saved",
+    },
+    "examTitle": {"zh": "考试打分", "en": "Exam scoring"},
+    "examNew": {"zh": "新建考试", "en": "New exam"},
+    "examEmptyTitle": {"zh": "还没有考试记录", "en": "No exams yet"},
+    "examEmptyBody": {
+        "zh": "新建一场考试，选好班级就能逐个打分，每打完一个人自动保存。",
+        "en": "Create an exam and pick a class to score students one by one; every score saves automatically.",
+    },
+    "examPickClassTitle": {"zh": "选择班级", "en": "Choose a class"},
+    "examPickClassEmpty": {
+        "zh": "还没有班级，先去「设置 → 班级管理」建一个班",
+        "en": "No classes yet — create one in Settings → Class management",
+    },
+    "examClassStudentCount": {"zh": "{count} 人", "en": "{count} students"},
+    "examListProgress": {
+        "zh": "已评 {scored}/{total}",
+        "en": "Scored {scored}/{total}",
+    },
+    "examListAverage": {"zh": "平均分 {avg}", "en": "Avg {avg}"},
+    "examListNotStarted": {"zh": "还没开始打分", "en": "Not scored yet"},
+    "examListFullScore": {"zh": "满分 {score}", "en": "Out of {score}"},
+    "examSetupTitle": {"zh": "确认名单", "en": "Confirm roster"},
+    "examSetupRoster": {"zh": "名单（{count} 人）", "en": "Roster ({count})"},
+    "examSetupRosterHint": {
+        "zh": "请核对名单，确认无误后设置满分并开始打分",
+        "en": "Check the roster, then set the full score and start",
+    },
+    "examSetupNoStudents": {
+        "zh": "这个班还没有学生，先去添加或导入名单",
+        "en": "No students in this class yet — add or import a roster first",
+    },
+    "examSetupGoRoster": {"zh": "去学生名单", "en": "Open student roster"},
+    "examNameLabel": {"zh": "考试名称", "en": "Exam name"},
+    "examNameHint": {"zh": "如：期中考试", "en": "e.g. Midterm"},
+    "examNameRequired": {"zh": "给这场考试起个名字", "en": "Give this exam a name"},
+    "examFullScoreLabel": {"zh": "满分", "en": "Full score"},
+    "examFullScoreInvalid": {
+        "zh": "满分要是大于 0 的数字",
+        "en": "Full score must be a number above 0",
+    },
+    "examDateLabel": {"zh": "考试日期", "en": "Exam date"},
+    "examStartScoring": {
+        "zh": "确认名单，开始打分",
+        "en": "Confirm roster & start",
+    },
+    "examDefaultName": {"zh": "{month}月{day}日 考试", "en": "Exam on {month}/{day}"},
+    "examScoringProgress": {
+        "zh": "第 {current} / {total} 人",
+        "en": "{current} of {total}",
+    },
+    "examScoreInvalid": {
+        "zh": "分数要在 0 到 {full} 之间",
+        "en": "Score must be between 0 and {full}",
+    },
+    "examPrevStudent": {"zh": "上一人", "en": "Previous"},
+    "examNextStudent": {"zh": "下一人", "en": "Next"},
+    "examFinishScoring": {"zh": "完成", "en": "Finish"},
+    "examRosterButton": {"zh": "名单", "en": "Roster"},
+    "examJumpTitle": {"zh": "跳到某个学生", "en": "Jump to a student"},
+    "examUnscored": {"zh": "未评", "en": "Not scored"},
+    "examScoreHint": {
+        "zh": "留空表示暂不打分",
+        "en": "Leave blank to skip for now",
+    },
+    "examSavedValue": {"zh": "已保存：{score}", "en": "Saved: {score}"},
+    "examDetailTitle": {"zh": "成绩单", "en": "Scores"},
+    "examDetailAverage": {"zh": "平均分", "en": "Average"},
+    "examDetailHighest": {"zh": "最高分", "en": "Highest"},
+    "examDetailLowest": {"zh": "最低分", "en": "Lowest"},
+    "examDetailPassRate": {"zh": "及格率", "en": "Pass rate"},
+    "examScoredLabel": {"zh": "已评", "en": "Scored"},
+    "examDetailScored": {"zh": "已评 {scored}/{total}", "en": "Scored {scored}/{total}"},
+    "examDetailRank": {"zh": "排名", "en": "Rank"},
+    "examDetailStudent": {"zh": "学生", "en": "Student"},
+    "examDetailScore": {"zh": "分数", "en": "Score"},
+    "examExport": {"zh": "导出成绩单", "en": "Export scores"},
+    "examContinueScoring": {"zh": "继续打分", "en": "Continue scoring"},
+    "examEditScores": {"zh": "修改分数", "en": "Edit scores"},
+    "examFinishedBanner": {
+        "zh": "全部 {total} 人已打分，成绩已自动保存",
+        "en": "All {total} students scored — saved automatically",
+    },
+    "examPartialBanner": {
+        "zh": "已评 {scored}/{total} 人，成绩已自动保存，可随时回来继续打分",
+        "en": "{scored} of {total} scored — saved automatically; come back anytime",
+    },
+    "examDeleteTitle": {"zh": "删除这场考试？", "en": "Delete this exam?"},
+    "examDeleteBody": {
+        "zh": "「{name}」以及 {count} 名学生的分数会一起删除，删了就找不回来。",
+        "en": "\"{name}\" and the {count} students' scores will be deleted for good.",
+    },
+    "examDeleted": {"zh": "已删除", "en": "Deleted"},
+    "examRename": {"zh": "重命名", "en": "Rename"},
+    "examRenameTitle": {"zh": "修改考试名称", "en": "Rename exam"},
+    "examRenameEmpty": {"zh": "名称不能为空", "en": "Name can't be empty"},
+    "backupSliceExams": {"zh": "考试成绩", "en": "Exam scores"},
+    "backupSliceExamsDesc": {
+        "zh": "每场考试与每名学生的分数",
+        "en": "Each exam and every student's score",
+    },
 }
 
 # 需要改口径的旧键（用户规格变了，文案必须跟着走，否则和界面行为对不上）
@@ -1276,6 +1381,38 @@ PLACEHOLDERS = {
     "backupRestoreSchemaWarn": {"placeholders": {"version": {"type": "int"}}},
     "backupRestoreDone": {"placeholders": {"rows": {"type": "int"}}},
     "backupRestoreFailed": {"placeholders": {"error": {"type": "String"}}},
+    # ---- 第 38 轮：考试打分 ----
+    "examClassStudentCount": {"placeholders": {"count": {"type": "int"}}},
+    "examListProgress": {"placeholders": {
+        "scored": {"type": "int"},
+        "total": {"type": "int"},
+    }},
+    "examListAverage": {"placeholders": {"avg": {"type": "String"}}},
+    "examListFullScore": {"placeholders": {"score": {"type": "String"}}},
+    "examSetupRoster": {"placeholders": {"count": {"type": "int"}}},
+    "examDefaultName": {"placeholders": {
+        "month": {"type": "int"},
+        "day": {"type": "int"},
+    }},
+    "examScoringProgress": {"placeholders": {
+        "current": {"type": "int"},
+        "total": {"type": "int"},
+    }},
+    "examScoreInvalid": {"placeholders": {"full": {"type": "String"}}},
+    "examSavedValue": {"placeholders": {"score": {"type": "String"}}},
+    "examDetailScored": {"placeholders": {
+        "scored": {"type": "int"},
+        "total": {"type": "int"},
+    }},
+    "examFinishedBanner": {"placeholders": {"total": {"type": "int"}}},
+    "examPartialBanner": {"placeholders": {
+        "scored": {"type": "int"},
+        "total": {"type": "int"},
+    }},
+    "examDeleteBody": {"placeholders": {
+        "name": {"type": "String"},
+        "count": {"type": "int"},
+    }},
 }
 
 

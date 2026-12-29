@@ -20,6 +20,9 @@ const List<String> _expectedTables = <String>[
   'app_settings',
   // v7：节假日 / 调休安排的本地缓存（联网取回的年度数据，覆盖内置表缺的年份）
   'holiday_day',
+  // v10：考试打分（一场考试 + 每名学生的分数）
+  'exam',
+  'exam_score',
 ];
 
 /// 从建表语句中抽出表名。
@@ -33,12 +36,12 @@ String? _tableNameOf(String statement) {
 
 void main() {
   group('DatabaseSchema', () {
-    test('共 16 张表（v8 已删掉 note / llm_provider_config 两张功能下线的表）', () {
+    test('共 18 张表（v10 新增 exam / exam_score 考试成绩）', () {
       final names = DatabaseSchema.createTables
           .map(_tableNameOf)
           .whereType<String>()
           .toList();
-      expect(names.length, 16);
+      expect(names.length, 18);
       expect(names, _expectedTables);
     });
 

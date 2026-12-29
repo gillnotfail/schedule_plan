@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:schedule_plan/core/logging/app_logger.dart';
 import 'package:schedule_plan/core/utils/file_naming.dart';
 import 'package:schedule_plan/data/models/attendance.dart';
+import 'package:schedule_plan/data/models/exam.dart';
 import 'package:schedule_plan/data/models/import_log.dart';
 import 'package:schedule_plan/data/models/student.dart';
 import 'package:schedule_plan/data/services/xlsx_repair.dart';
@@ -338,6 +339,119 @@ class ExcelService {
         kind: detailRows.isNotEmpty ? '出勤记录' : '学生追踪',
       ),
     );
+  }
+
+  /// 考试成绩单导出（用户规格第 38 轮「考试打分」）。
+  ///
+  /// 一行一个学生，调用方已按分数排好序并给好名次（`rank`，未评为 null）。
+  /// 表头两行分别写考试信息与本次统计，后面是明细；未评的学生分数列留空、
+  /// 结果列写「未评」，**不写成 0 分**。
+  ///
+  /// 文件名：`导出时间-班级 考试名-考试成绩.xlsx`。
+  Future<String> exportExamWorkbook({
+    required String examName,
+    required String className,
+    required String examDate,
+    required double fullScore,
+    required List<Map<String, Object?>> rows,
+  }) async {
+    final bytes = buildExamWorkbookBytes(
+      examName: examName,
+      className: className,
+      examDate: examDate,
+      fullScore: fullScore,
+      rows: rows,
+    );
+    if (bytes == null) {
+      throw const FormatException('Excel 编码失败');
+    }
+    return _save(
+      bytes,
+      buildExportFileName(
+        subject: '$className $examName',
+        kind: '考试成绩',
+      ),
+    );
+  }
+
+  /// 生成考试成绩工作簿字节（拆出来是为了单测能直接解码核对表内容）。
+  List<int>? buildExamWorkbookBytes({
+    required String examName,
+    required String className,
+    required String examDate,
+    required double fullScore,
+    required List<Map<String, Object?>> rows,
+  }) {
+    final book = Excel.createExcel();
+    book.rename(book.getDefaultSheet() ?? 'Sheet1', '考试成绩');
+    final sheet = book['考试成绩'];
+
+    final scores = <double>[
+      for (final row in rows)
+        if (row['score'] is num) (row['score'] as num).toDouble(),
+    ];
+    final passLine = fullScore * 0.6;
+    final passCount = scores
+        .where((value) => value >= passLine - 1e-9)
+        .length;
+
+    String statLine() {
+      if (scores.isEmpty) {
+        return '还没有打分';
+      }
+      var sum = 0.0;
+      var highest = scores.first;
+      var lowest = scores.first;
+      for (final value in scores) {
+        sum += value;
+        if (value > highest) {
+          highest = value;
+        }
+        if (value < lowest) {
+          lowest = value;
+        }
+      }
+      final rate = (passCount / scores.length * 100).toStringAsFixed(1);
+      return '已评 ${scores.length}/${rows.length} 人 · '
+          '平均分 ${formatExamScore(sum / scores.length)} · '
+          '最高 ${formatExamScore(highest)} · '
+          '最低 ${formatExamScore(lowest)} · 及格率 $rate%';
+    }
+
+    sheet.appendRow(<CellValue?>[
+      TextCellValue(
+        '$examName · $className · $examDate · 满分 ${formatExamScore(fullScore)}',
+      ),
+    ]);
+    sheet.appendRow(<CellValue?>[TextCellValue(statLine())]);
+    sheet.appendRow(<CellValue?>[
+      TextCellValue('排名'),
+      TextCellValue('姓名'),
+      TextCellValue('学号'),
+      TextCellValue('分数'),
+      TextCellValue('满分'),
+      TextCellValue('结果'),
+    ]);
+    for (final row in rows) {
+      final raw = row['score'];
+      final score = raw is num ? raw.toDouble() : null;
+      final rank = row['rank'];
+      final result = score == null
+          ? '未评'
+          : (score >= passLine - 1e-9 ? '及格' : '不及格');
+      sheet.appendRow(<CellValue?>[
+        rank is int ? IntCellValue(rank) : TextCellValue(''),
+        TextCellValue('${row['student_name'] ?? ''}'),
+        TextCellValue('${row['student_no'] ?? ''}'),
+        score == null ? TextCellValue('') : DoubleCellValue(score),
+        DoubleCellValue(fullScore),
+        TextCellValue(result),
+      ]);
+    }
+    if (rows.isEmpty) {
+      sheet.appendRow(<CellValue?>[TextCellValue('这场考试还没有学生成绩')]);
+    }
+    return book.encode();
   }
 
   /// 落盘到 `exports/` 并返回路径（两张工作簿共用）。
