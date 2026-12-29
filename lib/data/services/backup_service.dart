@@ -60,7 +60,7 @@ enum BackupSlice {
   attendance,
 
   /// 考试成绩（第 38 轮）：每场考试与每名学生的分数。
-  /// 依赖学生与班级（考试挂班级、分数挂学生，恢复时外键要先到位）。
+  /// 依赖学生、班级与课程（v11 起考试挂课程、分数挂学生，恢复时外键要先到位）。
   exams,
 
   /// 表现标签（星级评价）。
@@ -113,7 +113,7 @@ const Map<BackupSlice, _SliceSpec> _sliceSpecs = <BackupSlice, _SliceSpec>{
   ),
   BackupSlice.exams: _SliceSpec(
     <String>['exam', 'exam_score'],
-    <BackupSlice>{BackupSlice.students, BackupSlice.classes},
+    <BackupSlice>{BackupSlice.students, BackupSlice.classes, BackupSlice.courses},
   ),
   BackupSlice.tags: _SliceSpec(
     <String>['student_tag_record'],

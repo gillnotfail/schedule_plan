@@ -94,7 +94,7 @@ class _ExamDetailPageState extends State<ExamDetailPage> {
       final ranks = rankExamScores(ranked);
       final path = await ExcelService().exportExamWorkbook(
         examName: data.exam.name,
-        className: data.exam.className,
+        courseName: data.exam.courseName,
         examDate: data.exam.examDate,
         fullScore: data.exam.fullScore,
         rows: <Map<String, Object?>>[
@@ -115,7 +115,7 @@ class _ExamDetailPageState extends State<ExamDetailPage> {
       await ShareService.shareFile(
         path: path,
         subject: l10n.examDetailTitle,
-        text: '${data.exam.className} ${data.exam.name}',
+        text: '${data.exam.courseName} ${data.exam.name}',
       );
     } catch (error, stack) {
       AppLogger.e('导出考试成绩失败', error: error, stack: stack);
@@ -334,7 +334,7 @@ class _ExamDetailPageState extends State<ExamDetailPage> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${data.exam.className} · ${data.exam.examDate} · '
+              '${data.exam.courseName} · ${data.exam.examDate} · '
               '${l10n.examListFullScore(formatExamScore(data.exam.fullScore))}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,

@@ -1146,6 +1146,25 @@ UPDATE_KEYS = {
     "focusPraiseSteady": {"zh": "这一段很稳。", "en": "That was a steady one"},
     "focusPraiseComeback": {"zh": "回来了，就接着走。", "en": "Back again — keep going"},
     "focusPraiseTime": {"zh": "这段时间没白花。", "en": "That time wasn't wasted"},
+    # 第 39 轮：考试打分从「按班级」改成「按课程名单」（用户纠正）。
+    # 键名沿用旧的（examPickClass*）免得改动一片，文案统一说「课程」。
+    "toolExamDesc": {
+        "zh": "按课程名单逐个打分，自动保存",
+        "en": "Score a course roster one by one, auto-saved",
+    },
+    "examEmptyBody": {
+        "zh": "新建一场考试，选好课程就能逐个打分，每打完一个人自动保存。",
+        "en": "Create an exam and pick a course to score students one by one; every score saves automatically.",
+    },
+    "examPickClassTitle": {"zh": "选择课程", "en": "Choose a course"},
+    "examPickClassEmpty": {
+        "zh": "还没有课程，先去「设置 → 课程管理」建一门课，再给它勾上班级",
+        "en": "No courses yet — add one in Settings → Course management and pick its classes",
+    },
+    "examSetupNoStudents": {
+        "zh": "这门课还没有学生，先给它勾上班级，或去相应班级添加学生",
+        "en": "No students in this course yet — add classes to it, or add students to those classes",
+    },
 }
 
 # 本轮不需要的键（避免留下没人用的文案）。默认状态就是"出勤"，

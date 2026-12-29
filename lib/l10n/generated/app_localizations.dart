@@ -5055,7 +5055,7 @@ abstract class AppLocalizations {
   /// No description provided for @toolExamDesc.
   ///
   /// In en, this message translates to:
-  /// **'Score a class one by one, auto-saved'**
+  /// **'Score a course roster one by one, auto-saved'**
   String get toolExamDesc;
 
   /// No description provided for @examTitle.
@@ -5079,19 +5079,19 @@ abstract class AppLocalizations {
   /// No description provided for @examEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Create an exam and pick a class to score students one by one; every score saves automatically.'**
+  /// **'Create an exam and pick a course to score students one by one; every score saves automatically.'**
   String get examEmptyBody;
 
   /// No description provided for @examPickClassTitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose a class'**
+  /// **'Choose a course'**
   String get examPickClassTitle;
 
   /// No description provided for @examPickClassEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No classes yet — create one in Settings → Class management'**
+  /// **'No courses yet — add one in Settings → Course management and pick its classes'**
   String get examPickClassEmpty;
 
   /// No description provided for @examClassStudentCount.
@@ -5145,7 +5145,7 @@ abstract class AppLocalizations {
   /// No description provided for @examSetupNoStudents.
   ///
   /// In en, this message translates to:
-  /// **'No students in this class yet — add or import a roster first'**
+  /// **'No students in this course yet — add classes to it, or add students to those classes'**
   String get examSetupNoStudents;
 
   /// No description provided for @examSetupGoRoster.

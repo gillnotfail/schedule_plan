@@ -35,18 +35,25 @@ abstract final class DatabaseSchema {
   /// v9 -> v10：新增 `exam` 与 `exam_score`——「考试打分」（用户规格第 38 轮）。
   /// 纯加表，不动老表：一场考试一行（班级、满分、日期），每名学生的分数
   /// 单独一行（含姓名/学号快照），一个学生打完自动落一行。
-  static const int version = 10;
+  /// v10 -> v11：`exam` 增加 `course_id` / `course_name`——考试按**课程名单**
+  /// 给分，不再是按班级（用户纠正）。纯加列，老数据 `class_name` 留作兜底显示。
+  static const int version = 11;
 
-  /// 考试（一场考试：某班、某次、满分多少）建表语句。
+  /// 考试（一场考试：某门课、某次、满分多少）建表语句。
   ///
-  /// `class_id` 用 `ON DELETE SET NULL` + `class_name` 快照：班级被删了，
-  /// 成绩单仍然读得懂是哪个班的；`exam_score` 跟着考试级联删除。
+  /// **v11 起按课程（`course_id` / `course_name`）**，名单是该课程挂载的
+  /// 全部班级的学生并集（与「去点名」同口径）。`ON DELETE SET NULL` + 名称
+  /// 快照：课程/班级被删了，成绩单仍然读得懂是哪门课的；
+  /// `class_id` / `class_name` 是 v10 的旧列，只留给老数据与老备份兜底。
+  /// `exam_score` 跟着考试级联删除。
   static const String createExamTable = '''
     CREATE TABLE IF NOT EXISTS exam (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       class_id INTEGER REFERENCES class(id) ON DELETE SET NULL,
-      class_name TEXT NOT NULL,
+      class_name TEXT,
+      course_id INTEGER REFERENCES course(id) ON DELETE SET NULL,
+      course_name TEXT,
       full_score REAL NOT NULL,
       exam_date TEXT NOT NULL,
       created_at INTEGER NOT NULL,
@@ -329,6 +336,7 @@ abstract final class DatabaseSchema {
     'CREATE INDEX IF NOT EXISTS idx_holiday_year ON holiday_day(year)',
     // 考试列表 / 成绩单查询：按考试取全部学生分数是最高频的一条
     'CREATE INDEX IF NOT EXISTS idx_exam_class ON exam(class_id)',
+    'CREATE INDEX IF NOT EXISTS idx_exam_course ON exam(course_id)',
     'CREATE INDEX IF NOT EXISTS idx_exam_score_exam ON exam_score(exam_id)',
     'CREATE INDEX IF NOT EXISTS idx_exam_score_student ON exam_score(student_id)',
   ];
@@ -402,6 +410,9 @@ abstract final class DatabaseSchema {
         }
         if (from < 10 && to >= 10) {
           await _migrateV9ToV10(txn);
+        }
+        if (from < 11 && to >= 11) {
+          await _migrateV10ToV11(txn);
         }
       });
     } catch (error, stack) {
@@ -686,6 +697,31 @@ abstract final class DatabaseSchema {
       'CREATE INDEX IF NOT EXISTS idx_exam_score_student ON exam_score(student_id)',
     );
     AppLogger.i('v9 -> v10 迁移完成：新增 exam / exam_score（考试打分）');
+  }
+
+  /// v10 -> v11：考试改按**课程名单**给分，`exam` 增加 `course_id` / `course_name`。
+  ///
+  /// 纯加列、可空、不回填：老考试只有 `class_name`（按班建的），
+  /// 模型与界面读不到 `course_name` 时回落到它，历史成绩单照样能看。
+  /// 不重建 `exam` 表——`DROP TABLE` 会触发 `exam_score` 的级联删除，
+  /// 把老师已打好的分一起带走。
+  static Future<void> _migrateV10ToV11(Transaction txn) async {
+    // 老库一路从 v9 升上来时，v9->v10 建表用的就是当前这份 `createExamTable`
+    // （已经带 course 列），所以加列前必须先看表里有没有，否则 DUPLICATE COLUMN。
+    final columns = await txn.rawQuery('PRAGMA table_info(exam)');
+    final names = <String>{
+      for (final row in columns) (row['name'] as String?) ?? '',
+    };
+    if (!names.contains('course_id')) {
+      await txn.execute('ALTER TABLE exam ADD COLUMN course_id INTEGER');
+    }
+    if (!names.contains('course_name')) {
+      await txn.execute('ALTER TABLE exam ADD COLUMN course_name TEXT');
+    }
+    await txn.execute(
+      'CREATE INDEX IF NOT EXISTS idx_exam_course ON exam(course_id)',
+    );
+    AppLogger.i('v10 -> v11 迁移完成：exam 增加 course_id / course_name（按课程打分）');
   }
 
   /// 迁移后一致性校验：

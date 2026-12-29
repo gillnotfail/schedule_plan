@@ -2712,7 +2712,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get toolExam => '考试打分';
 
   @override
-  String get toolExamDesc => '按班逐个打分，自动保存';
+  String get toolExamDesc => '按课程名单逐个打分，自动保存';
 
   @override
   String get examTitle => '考试打分';
@@ -2724,13 +2724,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get examEmptyTitle => '还没有考试记录';
 
   @override
-  String get examEmptyBody => '新建一场考试，选好班级就能逐个打分，每打完一个人自动保存。';
+  String get examEmptyBody => '新建一场考试，选好课程就能逐个打分，每打完一个人自动保存。';
 
   @override
-  String get examPickClassTitle => '选择班级';
+  String get examPickClassTitle => '选择课程';
 
   @override
-  String get examPickClassEmpty => '还没有班级，先去「设置 → 班级管理」建一个班';
+  String get examPickClassEmpty => '还没有课程，先去「设置 → 课程管理」建一门课，再给它勾上班级';
 
   @override
   String examClassStudentCount(int count) {
@@ -2767,7 +2767,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get examSetupRosterHint => '请核对名单，确认无误后设置满分并开始打分';
 
   @override
-  String get examSetupNoStudents => '这个班还没有学生，先去添加或导入名单';
+  String get examSetupNoStudents => '这门课还没有学生，先给它勾上班级，或去相应班级添加学生';
 
   @override
   String get examSetupGoRoster => '去学生名单';

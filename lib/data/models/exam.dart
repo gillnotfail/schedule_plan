@@ -7,13 +7,18 @@
 ///   以学生表的当前姓名为准（改名后成绩单跟着改，删除学生后快照兜底）。
 library;
 
-/// 一场考试（某班级、某次、满分多少）。
+/// 一场考试（某门课、某次、满分多少）。
+///
+/// **按课程给分**（v11 起）：`courseId` / `courseName` 指向课程，名单是
+/// 该课程挂载的全部班级的学生并集（与「去点名」同口径）。
+/// v10 的老考试是按班级建的，只有 `class_name`：读不到课程名时回落到它，
+/// 历史成绩单照样能看。
 class Exam {
   const Exam({
     this.id,
     required this.name,
-    this.classId,
-    required this.className,
+    this.courseId,
+    required this.courseName,
     required this.fullScore,
     required this.examDate,
     this.createdAt,
@@ -23,9 +28,9 @@ class Exam {
   final int? id;
   final String name;
 
-  /// 班级被删除后置空，历史成绩单靠 [className] 快照仍可读。
-  final int? classId;
-  final String className;
+  /// 课程被删除后置空，历史成绩单靠 [courseName] 快照仍可读。
+  final int? courseId;
+  final String courseName;
 
   /// 满分（如 100 / 120 / 150）。
   final double fullScore;
@@ -39,19 +44,19 @@ class Exam {
   Exam copyWith({
     int? id,
     String? name,
-    int? classId,
-    String? className,
+    int? courseId,
+    String? courseName,
     double? fullScore,
     String? examDate,
     int? createdAt,
     int? updatedAt,
-    bool clearClassId = false,
+    bool clearCourseId = false,
   }) {
     return Exam(
       id: id ?? this.id,
       name: name ?? this.name,
-      classId: clearClassId ? null : (classId ?? this.classId),
-      className: className ?? this.className,
+      courseId: clearCourseId ? null : (courseId ?? this.courseId),
+      courseName: courseName ?? this.courseName,
       fullScore: fullScore ?? this.fullScore,
       examDate: examDate ?? this.examDate,
       createdAt: createdAt ?? this.createdAt,
@@ -62,24 +67,31 @@ class Exam {
   Map<String, Object?> toMap() => <String, Object?>{
     if (id != null) 'id': id,
     'name': name,
-    'class_id': classId,
-    'class_name': className,
+    // v10 旧列：新考试写空串（老库的 class_name 是 NOT NULL，不能写 null）
+    'class_id': null,
+    'class_name': '',
+    'course_id': courseId,
+    'course_name': courseName,
     'full_score': fullScore,
     'exam_date': examDate,
     'created_at': createdAt,
     'updated_at': updatedAt,
   };
 
-  static Exam fromMap(Map<String, Object?> map) => Exam(
-    id: map['id'] as int?,
-    name: map['name'] as String,
-    classId: map['class_id'] as int?,
-    className: (map['class_name'] as String?) ?? '',
-    fullScore: ((map['full_score'] as num?) ?? 100).toDouble(),
-    examDate: (map['exam_date'] as String?) ?? '',
-    createdAt: map['created_at'] as int?,
-    updatedAt: map['updated_at'] as int?,
-  );
+  static Exam fromMap(Map<String, Object?> map) {
+    final courseName = (map['course_name'] as String?) ?? '';
+    final legacyName = (map['class_name'] as String?) ?? '';
+    return Exam(
+      id: map['id'] as int?,
+      name: map['name'] as String,
+      courseId: map['course_id'] as int?,
+      courseName: courseName.isNotEmpty ? courseName : legacyName,
+      fullScore: ((map['full_score'] as num?) ?? 100).toDouble(),
+      examDate: (map['exam_date'] as String?) ?? '',
+      createdAt: map['created_at'] as int?,
+      updatedAt: map['updated_at'] as int?,
+    );
+  }
 }
 
 /// 一名学生在一场考试里的分数。

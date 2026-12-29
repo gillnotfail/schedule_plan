@@ -2811,7 +2811,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolExam => 'Exam scoring';
 
   @override
-  String get toolExamDesc => 'Score a class one by one, auto-saved';
+  String get toolExamDesc => 'Score a course roster one by one, auto-saved';
 
   @override
   String get examTitle => 'Exam scoring';
@@ -2824,14 +2824,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get examEmptyBody =>
-      'Create an exam and pick a class to score students one by one; every score saves automatically.';
+      'Create an exam and pick a course to score students one by one; every score saves automatically.';
 
   @override
-  String get examPickClassTitle => 'Choose a class';
+  String get examPickClassTitle => 'Choose a course';
 
   @override
   String get examPickClassEmpty =>
-      'No classes yet — create one in Settings → Class management';
+      'No courses yet — add one in Settings → Course management and pick its classes';
 
   @override
   String examClassStudentCount(int count) {
@@ -2870,7 +2870,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get examSetupNoStudents =>
-      'No students in this class yet — add or import a roster first';
+      'No students in this course yet — add classes to it, or add students to those classes';
 
   @override
   String get examSetupGoRoster => 'Open student roster';

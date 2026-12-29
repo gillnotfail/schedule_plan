@@ -9,6 +9,7 @@ import 'package:schedule_plan/data/db/schema.dart';
 import 'package:schedule_plan/data/models/class_course.dart';
 import 'package:schedule_plan/data/models/student.dart';
 import 'package:schedule_plan/data/repositories/class_repository.dart';
+import 'package:schedule_plan/data/repositories/course_repository.dart';
 import 'package:schedule_plan/data/repositories/exam_repository.dart';
 import 'package:schedule_plan/data/repositories/student_repository.dart';
 import 'package:schedule_plan/data/repositories/template_repository.dart';
@@ -19,7 +20,7 @@ import 'package:schedule_plan/l10n/generated/app_localizations.dart';
 
 /// 考试打分（用户规格第 38 轮）交互护栏。
 ///
-/// 用户流程：工具页 → 考试打分 → 选班级 → 自动跳出学生名单 → 确认 →
+/// 用户流程：工具页 → 考试打分 → 选课程 → 自动跳出这门课的学生名单 → 确认 →
 /// 规定满分 → 一个一个打分（每完成一个自动保存）→ 完成后提示导出。
 ///
 /// 守四件事：
@@ -36,8 +37,10 @@ void main() {
   late TemplateRepository templates;
   late ClassRepository classes;
   late StudentRepository students;
+  late CourseRepository courses;
   late ExamRepository exams;
   late int classId;
+  late int courseId;
 
   setUp(() async {
     db = await databaseFactory.openDatabase(
@@ -52,6 +55,7 @@ void main() {
     templates = TemplateRepository(database: db);
     classes = ClassRepository(database: db);
     students = StudentRepository(database: db);
+    courses = CourseRepository(database: db);
     exams = ExamRepository(database: db);
     final templateId = await templates.createTemplate('测试作息');
     classId = await classes.createClass(
@@ -71,6 +75,10 @@ void main() {
     );
     await students.createStudent(
       Student(name: '陈三', studentNo: '03', classId: classId),
+    );
+    // 考试按课程给分：名单来自这门课挂的班级（这里就挂了一个班）
+    courseId = await courses.createCourse(
+      Course(name: '高一数学', teacherName: '王老师', classIds: <int>[classId]),
     );
   });
 
@@ -100,6 +108,7 @@ void main() {
       providers: <Provider<Object>>[
         Provider<ClassRepository>.value(value: classes),
         Provider<StudentRepository>.value(value: students),
+        Provider<CourseRepository>.value(value: courses),
         Provider<ExamRepository>.value(value: exams),
       ],
       child: MaterialApp(
@@ -112,7 +121,7 @@ void main() {
     );
   }
 
-  testWidgets('主流程：选班 → 确认名单 → 逐个打分自动保存 → 完成进成绩单', (
+  testWidgets('主流程：选课 → 确认名单 → 逐个打分自动保存 → 完成进成绩单', (
     tester,
   ) async {
     useTallWindow(tester);
@@ -126,14 +135,15 @@ void main() {
     await tester.tap(find.text('新建考试'));
     await settle(tester);
 
-    // 选班级弹层：班级名 + 实际人数
-    expect(find.text('选择班级'), findsOneWidget);
-    expect(find.text('3 人'), findsOneWidget);
-    await tester.tap(find.text('高一(1)班'));
+    // 选课程弹层：课程名 + 「老师 · 实际人数」
+    expect(find.text('选择课程'), findsOneWidget);
+    expect(find.textContaining('3 人'), findsOneWidget);
+    await tester.tap(find.text('高一数学'));
     await settle(tester);
 
-    // 核对名单 + 满分默认 100
+    // 核对名单（这门课挂的班里的 3 个学生）+ 满分默认 100
     expect(find.text('名单（3 人）'), findsOneWidget);
+    expect(find.text('高一数学'), findsOneWidget);
     expect(find.text('安一'), findsOneWidget);
     expect(find.text('白二'), findsOneWidget);
     expect(find.text('陈三'), findsOneWidget);
@@ -183,7 +193,9 @@ void main() {
 
     final examRows = (await tester.runAsync(() => db.query('exam')))!;
     expect(examRows.length, 1);
-    expect(examRows.single['class_name'], '高一(1)班');
+    expect(examRows.single['course_id'], courseId);
+    expect(examRows.single['course_name'], '高一数学');
+    expect(examRows.single['class_name'], '', reason: '不再按班级建考试');
     expect(examRows.single['full_score'], 100.0);
 
     final scoreRows = (await tester.runAsync(
@@ -199,8 +211,8 @@ void main() {
     useTallWindow(tester);
     final examId = await exams.createExam(
       name: '单元测验',
-      classId: classId,
-      className: '高一(1)班',
+      courseId: courseId,
+      courseName: '高一数学',
       fullScore: 100,
       examDate: '2026-11-10',
       students: await students.listByClass(classId),
@@ -240,8 +252,8 @@ void main() {
     final roster = await students.listByClass(classId);
     final examId = await exams.createExam(
       name: '期中考试',
-      classId: classId,
-      className: '高一(1)班',
+      courseId: courseId,
+      courseName: '高一数学',
       fullScore: 100,
       examDate: '2026-11-10',
       students: roster,

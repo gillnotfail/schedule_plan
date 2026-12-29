@@ -124,15 +124,16 @@ void main() {
       );
     });
 
-    test('只勾考试成绩：自动带上班级与学生', () {
+    test('只勾考试成绩：自动带上班级、学生与课程', () {
       expect(
         service.resolve(<BackupSlice>[BackupSlice.exams]),
         <BackupSlice>[
           BackupSlice.classes,
           BackupSlice.students,
+          BackupSlice.courses,
           BackupSlice.exams,
         ],
-        reason: '考试挂班级、分数挂学生，少了它们恢复时外键过不去',
+        reason: '考试挂课程、分数挂学生，少了它们恢复时外键过不去',
       );
     });
 
@@ -199,8 +200,10 @@ void main() {
       await db.insert('exam', <String, Object?>{
         'id': 1,
         'name': '期中考试',
-        'class_id': 1,
-        'class_name': '高一(1)班',
+        'class_id': null,
+        'class_name': '',
+        'course_id': 1,
+        'course_name': '数学',
         'full_score': 100.0,
         'exam_date': '2026-11-10',
         'created_at': 1,
@@ -234,6 +237,9 @@ void main() {
         final rows = await fresh.query('exam_score');
         expect(rows.single['score'], 92.5);
         expect(rows.single['student_name'], '张三');
+        final examRow = (await fresh.query('exam')).single;
+        expect(examRow['course_name'], '数学');
+        expect(examRow['course_id'], 1);
       } finally {
         await fresh.close();
       }

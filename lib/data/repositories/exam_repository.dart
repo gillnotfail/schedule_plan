@@ -86,11 +86,13 @@ class ExamRepository {
 
   /// 新建一场考试：考试本身 + 名单快照（每个学生一行，分数为空）。
   ///
-  /// 整段包在事务里：要么考试和名单一起建成，要么一条都不留。
+  /// 考试挂在**课程**上（`courseId` / `courseName`），名单是该课程挂载的
+  /// 全部班级的学生并集。整段包在事务里：要么考试和名单一起建成，
+  /// 要么一条都不留。
   Future<int> createExam({
     required String name,
-    required int? classId,
-    required String className,
+    required int? courseId,
+    required String courseName,
     required double fullScore,
     required String examDate,
     required List<Student> students,
@@ -109,8 +111,11 @@ class ExamRepository {
       return await db.transaction((txn) async {
         final examId = await txn.insert('exam', <String, Object?>{
           'name': trimmed,
-          'class_id': classId,
-          'class_name': className,
+          'course_id': courseId,
+          'course_name': courseName,
+          // v10 旧列：写空串而不是 null——老库的 class_name 是 NOT NULL
+          'class_id': null,
+          'class_name': '',
           'full_score': fullScore,
           'exam_date': examDate,
           'created_at': stamp,

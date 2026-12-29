@@ -16,6 +16,7 @@ import 'package:schedule_plan/core/widgets/pulse_loading.dart';
 import 'package:schedule_plan/data/models/class_course.dart';
 import 'package:schedule_plan/data/models/exam.dart';
 import 'package:schedule_plan/data/models/student.dart';
+import 'package:schedule_plan/data/repositories/course_repository.dart';
 import 'package:schedule_plan/data/repositories/exam_repository.dart';
 import 'package:schedule_plan/data/repositories/student_repository.dart';
 import 'package:schedule_plan/features/exam/exam_scoring_page.dart';
@@ -23,20 +24,21 @@ import 'package:schedule_plan/features/management/student_form_sheet.dart'
     show StudentAvatar;
 import 'package:schedule_plan/features/management/student_list_page.dart';
 
-/// 新建考试第二步（用户规格第 38 轮）：
-/// 选完班级自动跳出学生名单 → 老师检查后确认 → 规定满分 → 开始打分。
+/// 新建考试第二步（用户规格第 38 轮 / 第 39 轮改为按课程）：
+/// 选完课程自动跳出**这门课的学生名单** → 老师检查后确认 → 规定满分 → 开始打分。
 ///
+/// 名单 = 该课程挂载的全部班级的学生并集（合班课也在里面，与「去点名」同口径）。
 /// 名单在这一步**整份快照进 `exam_score`**（见 [ExamRepository.createExam]），
 /// 所以这页展示的就是这场考试要打分的全部学生，一个不多一个不少；
 /// 之后名单有人转班/插班，这场考试的名单不跟着漂。
 class ExamSetupPage extends StatefulWidget {
   const ExamSetupPage({
     super.key,
-    required this.classInfo,
+    required this.course,
     this.clock = DateTime.now,
   });
 
-  final ClassInfo classInfo;
+  final Course course;
 
   /// 默认考试日期取"今天"，测试可注入。
   final DateTime Function() clock;
@@ -84,12 +86,18 @@ class _ExamSetupPageState extends State<ExamSetupPage> {
   }
 
   Future<List<Student>> _load() async {
-    final repo = context.read<StudentRepository>();
-    final id = widget.classInfo.id;
-    if (id == null) {
+    final courseRepo = context.read<CourseRepository>();
+    final studentRepo = context.read<StudentRepository>();
+    final courseId = widget.course.id;
+    if (courseId == null) {
       return const <Student>[];
     }
-    final students = await repo.listByClass(id);
+    // 课程挂了哪些班 → 这些班的学生并集（合班课一个都不能漏）
+    final classIds = await courseRepo.classIdsOfCourse(courseId);
+    if (classIds.isEmpty) {
+      return const <Student>[];
+    }
+    final students = await studentRepo.listByClasses(classIds);
     // 与名单页同一口径：按拼音排序，点名/打分顺序对老师来说才稳定
     students.sort((a, b) => PinyinUtils.compareByName(a.name, b.name));
     return students;
@@ -133,8 +141,8 @@ class _ExamSetupPageState extends State<ExamSetupPage> {
     try {
       final examId = await repo.createExam(
         name: name,
-        classId: widget.classInfo.id,
-        className: widget.classInfo.name,
+        courseId: widget.course.id,
+        courseName: widget.course.name,
         fullScore: fullScore!,
         examDate: app_dates.DateUtils.formatDate(_examDate),
         students: students,
@@ -193,7 +201,7 @@ class _ExamSetupPageState extends State<ExamSetupPage> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = parseHexColor(widget.classInfo.color, scheme.primary);
+    final color = parseHexColor(widget.course.color, scheme.primary);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppConstants.spaceL,
@@ -228,7 +236,7 @@ class _ExamSetupPageState extends State<ExamSetupPage> {
                     borderRadius: AppRadii.stadiumAll,
                   ),
                   child: Text(
-                    widget.classInfo.name,
+                    widget.course.name,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: color,
                       fontWeight: FontWeight.w700,
@@ -251,12 +259,11 @@ class _ExamSetupPageState extends State<ExamSetupPage> {
               Center(
                 child: FilledButton.tonalIcon(
                   onPressed: () async {
+                    // 名单是空的：可能是课没挂班级，也可能班里还没学生，
+                    // 一律送去学生名单页（没有班级时那一页会提示先建班）
                     await pushAppPage<void>(
                       context,
-                      StudentListPage(
-                        classId: widget.classInfo.id,
-                        className: widget.classInfo.name,
-                      ),
+                      const StudentListPage(),
                     );
                     if (mounted) {
                       _reload();

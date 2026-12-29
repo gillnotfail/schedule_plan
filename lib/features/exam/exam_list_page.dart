@@ -12,9 +12,8 @@ import 'package:schedule_plan/core/widgets/app_snackbar.dart';
 import 'package:schedule_plan/core/widgets/pulse_loading.dart';
 import 'package:schedule_plan/data/models/class_course.dart';
 import 'package:schedule_plan/data/models/exam.dart';
-import 'package:schedule_plan/data/repositories/class_repository.dart';
+import 'package:schedule_plan/data/repositories/course_repository.dart';
 import 'package:schedule_plan/data/repositories/exam_repository.dart';
-import 'package:schedule_plan/data/repositories/student_repository.dart';
 import 'package:schedule_plan/features/exam/exam_detail_page.dart';
 import 'package:schedule_plan/features/exam/exam_setup_page.dart';
 import 'package:schedule_plan/l10n/generated/app_localizations.dart';
@@ -22,9 +21,10 @@ import 'package:schedule_plan/l10n/generated/app_localizations.dart';
 /// 工具箱「考试打分」入口（用户规格第 38 轮）。
 ///
 /// 这一页只干两件事：
-/// 1. **历史考试随时调出来看**——每场考试一张卡，写着班级、日期、满分、
+/// 1. **历史考试随时调出来看**——每场考试一张卡，写着课程、日期、满分、
 ///    已评进度与平均分，点进去就是成绩单（可以继续打分、改分、导出）；
-/// 2. **新建考试**——先选班级，再进 [ExamSetupPage] 核对名单、定满分，
+/// 2. **新建考试**——先选**课程**（名单 = 这门课挂载的全部班级的学生并集，
+///    与「去点名」同口径），再进 [ExamSetupPage] 核对名单、定满分，
 ///    然后一个一个学生往下打分。
 class ExamListPage extends StatefulWidget {
   const ExamListPage({super.key});
@@ -63,19 +63,20 @@ class _ExamListPageState extends State<ExamListPage> {
     });
   }
 
-  /// 新建考试第一步：选班级（顺手把每个班的实际人数算出来，
-  /// 不用 `class.student_count` 冗余列——它偶尔会和真名单对不上）。
+  /// 新建考试第一步：选**课程**（顺手把每门课的学生人数算出来）。
+  ///
+  /// 人数按课程挂载的班级汇总（`studentCountByCourse`），不是只看主班级：
+  /// 合班课的名单是多个班学生的并集，与「去点名」同一个口径。
   Future<void> _startNewExam() async {
     final l10n = context.l10n;
-    final classRepo = context.read<ClassRepository>();
-    final studentRepo = context.read<StudentRepository>();
-    List<ClassInfo> classes;
+    final courseRepo = context.read<CourseRepository>();
+    List<Course> courses;
     Map<int, int> counts;
     try {
-      classes = await classRepo.listClasses();
-      counts = await studentRepo.countByClass();
+      courses = await courseRepo.listCourses();
+      counts = await courseRepo.studentCountByCourse();
     } catch (error, stack) {
-      AppLogger.e('加载班级列表失败', error: error, stack: stack);
+      AppLogger.e('加载课程列表失败', error: error, stack: stack);
       if (!mounted) {
         return;
       }
@@ -85,23 +86,23 @@ class _ExamListPageState extends State<ExamListPage> {
     if (!mounted) {
       return;
     }
-    if (classes.isEmpty) {
+    if (courses.isEmpty) {
       showAppSnackBar(context, l10n.examPickClassEmpty, long: true);
       return;
     }
-    final picked = await showModalBottomSheet<ClassInfo>(
+    final picked = await showModalBottomSheet<Course>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (sheetContext) => _ClassPickerSheet(
-        classes: classes,
+      builder: (sheetContext) => _CoursePickerSheet(
+        courses: courses,
         counts: counts,
       ),
     );
     if (picked == null || !mounted) {
       return;
     }
-    await pushAppPage<void>(context, ExamSetupPage(classInfo: picked));
+    await pushAppPage<void>(context, ExamSetupPage(course: picked));
     if (mounted) {
       _reload();
     }
@@ -233,7 +234,7 @@ class _ExamListPageState extends State<ExamListPage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${exam.className} · ${exam.examDate}',
+                    '${exam.courseName} · ${exam.examDate}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(
@@ -321,11 +322,11 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// 选班级的底部弹层：班级名 + 实际人数。
-class _ClassPickerSheet extends StatelessWidget {
-  const _ClassPickerSheet({required this.classes, required this.counts});
+/// 选课程的底部弹层：课程名 + 该课程的学生人数。
+class _CoursePickerSheet extends StatelessWidget {
+  const _CoursePickerSheet({required this.courses, required this.counts});
 
-  final List<ClassInfo> classes;
+  final List<Course> courses;
   final Map<int, int> counts;
 
   @override
@@ -358,11 +359,13 @@ class _ClassPickerSheet extends StatelessWidget {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                itemCount: classes.length,
+                itemCount: courses.length,
                 itemBuilder: (context, index) {
-                  final info = classes[index];
-                  final count = counts[info.id] ?? info.studentCount;
-                  final color = parseHexColor(info.color, scheme.primary);
+                  final course = courses[index];
+                  final id = course.id;
+                  final count = id == null ? 0 : (counts[id] ?? 0);
+                  final color = parseHexColor(course.color, scheme.primary);
+                  final teacher = (course.teacherName).trim();
                   return ListTile(
                     leading: Container(
                       width: 34,
@@ -373,19 +376,23 @@ class _ClassPickerSheet extends StatelessWidget {
                         borderRadius: AppRadii.smallAll,
                       ),
                       child: Icon(
-                        Icons.school_outlined,
+                        Icons.menu_book_outlined,
                         size: 18,
                         color: color,
                       ),
                     ),
                     title: Text(
-                      info.name,
+                      course.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: Text(l10n.examClassStudentCount(count)),
+                    subtitle: Text(
+                      teacher.isEmpty
+                          ? l10n.examClassStudentCount(count)
+                          : '$teacher · ${l10n.examClassStudentCount(count)}',
+                    ),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).pop(info),
+                    onTap: () => Navigator.of(context).pop(course),
                   );
                 },
               ),

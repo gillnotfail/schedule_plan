@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:excel/excel.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -55,6 +58,13 @@ Future<void> _seed(Database db) async {
     'name': '王五',
     'class_id': 1,
   });
+  // 考试挂在课程上（v11）：外键要求课程行存在
+  await db.insert('course', <String, Object?>{
+    'id': 1,
+    'name': '高一数学',
+    'teacher_name': '王老师',
+    'class_id': 1,
+  });
 }
 
 List<Student> _students() => const <Student>[
@@ -96,8 +106,8 @@ void main() {
 
   Future<int> createMidterm() => repo.createExam(
     name: '期中考试',
-    classId: 1,
-    className: '高一(1)班',
+    courseId: 1,
+    courseName: '高一数学',
     fullScore: 100,
     examDate: '2026-11-10',
     students: _students(),
@@ -109,7 +119,8 @@ void main() {
       final exam = await repo.getExam(examId);
       expect(exam, isNotNull);
       expect(exam!.name, '期中考试');
-      expect(exam.className, '高一(1)班');
+      expect(exam.courseId, 1);
+      expect(exam.courseName, '高一数学');
       expect(exam.fullScore, 100);
       expect(exam.examDate, '2026-11-10');
 
@@ -124,6 +135,35 @@ void main() {
       expect(summaries.single.scored, 0);
       expect(summaries.single.average, isNull);
       expect(summaries.single.isComplete, isFalse);
+    });
+
+    test('v10 老考试（只有 class_name）读出来回落到班级名；新考试不写班级列', () async {
+      // 模拟 v1.0.19 按班建的老考试：course_name 为空、class_name 有值
+      await db.insert('exam', <String, Object?>{
+        'name': '老月考',
+        'class_id': 1,
+        'class_name': '高一(1)班',
+        'full_score': 100.0,
+        'exam_date': '2026-11-01',
+        'created_at': 1,
+        'updated_at': 1,
+      });
+      final legacy = await repo.getExam(
+        (await db.query('exam', where: "name = '老月考'")).first['id'] as int,
+      );
+      expect(legacy!.courseName, '高一(1)班');
+      expect(legacy.courseId, isNull);
+
+      final examId = await createMidterm();
+      final row = (await db.query(
+        'exam',
+        where: 'id = ?',
+        whereArgs: <Object?>[examId],
+      ))
+          .single;
+      expect(row['course_name'], '高一数学');
+      expect(row['class_name'], '', reason: '旧列写空串，老库 NOT NULL 才过得去');
+      expect(row['class_id'], isNull);
     });
 
     test('逐个保存只改自己那一行，列表进度与均分跟着变', () async {
@@ -219,8 +259,8 @@ void main() {
     test('删除考试级联删分数；重命名生效；列表按考试日期倒序', () async {
       final first = await repo.createExam(
         name: '月考',
-        classId: 1,
-        className: '高一(1)班',
+        courseId: 1,
+        courseName: '高一数学',
         fullScore: 120,
         examDate: '2026-10-08',
         students: _students(),
@@ -336,7 +376,7 @@ void main() {
       final ranks = rankExamScores(sorted);
       final bytes = ExcelService().buildExamWorkbookBytes(
         examName: '期中考试',
-        className: '高一(1)班',
+        courseName: '高一数学',
         examDate: '2026-11-10',
         fullScore: 100,
         rows: <Map<String, Object?>>[
@@ -356,7 +396,7 @@ void main() {
       expect(rows.length, 6);
 
       expect(_cellText(rows[0][0]), contains('期中考试'));
-      expect(_cellText(rows[0][0]), contains('高一(1)班'));
+      expect(_cellText(rows[0][0]), contains('高一数学'));
       expect(_cellText(rows[0][0]), contains('满分 100'));
 
       final stat = _cellText(rows[1][0]);
@@ -387,6 +427,156 @@ void main() {
       expect(_cellText(rows[5][1]), '王五');
       expect(_cellText(rows[5][3]), '', reason: '未评分数列留空，不写 0');
       expect(_cellText(rows[5][5]), '未评');
+    });
+  });
+
+  group('v10 -> v11 迁移（考试改按课程）', () {
+    /// 模拟一个 v10 库：`exam` 还是按班级的旧结构（没有 course 列，
+    /// 且 `class_name` 是 NOT NULL——v1.0.19 发出去的就是这个形状）。
+    Future<Database> openLegacyV10(String path) async {
+      return databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 10,
+          singleInstance: false,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, _) async {
+            for (final statement in DatabaseSchema.createTables) {
+              if (statement.contains('CREATE TABLE IF NOT EXISTS exam ')) {
+                await db.execute('''
+                  CREATE TABLE IF NOT EXISTS exam (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    class_id INTEGER REFERENCES class(id) ON DELETE SET NULL,
+                    class_name TEXT NOT NULL,
+                    full_score REAL NOT NULL,
+                    exam_date TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    updated_at INTEGER NOT NULL
+                  )
+                  ''');
+                continue;
+              }
+              await db.execute(statement);
+            }
+            for (final statement in DatabaseSchema.createIndexes) {
+              if (statement.contains('idx_exam_course')) {
+                continue;
+              }
+              await db.execute(statement);
+            }
+          },
+        ),
+      );
+    }
+
+    test('老考试与分数一条不丢；加课程列后可建新课；迁移可重复执行', () async {
+      final dir = await Directory.systemTemp.createTemp('schedule_plan_v11');
+      final file = File(p.join(dir.path, 'legacy_v10.db'));
+      try {
+        final legacy = await openLegacyV10(file.path);
+        await legacy.insert('schedule_template', <String, Object?>{
+          'id': 1,
+          'name': '默认作息',
+          'is_default': 1,
+          'created_at': 0,
+          'updated_at': 0,
+        });
+        await legacy.insert('class', <String, Object?>{
+          'id': 1,
+          'name': '高一(1)班',
+          'grade': '高一',
+          'color': '#4FA8F5',
+          'template_id': 1,
+        });
+        await legacy.insert('student', <String, Object?>{
+          'id': 1,
+          'name': '张三',
+          'class_id': 1,
+        });
+        await legacy.insert('exam', <String, Object?>{
+          'id': 1,
+          'name': '九月月考',
+          'class_id': 1,
+          'class_name': '高一(1)班',
+          'full_score': 100.0,
+          'exam_date': '2026-09-30',
+          'created_at': 1,
+          'updated_at': 1,
+        });
+        await legacy.insert('exam_score', <String, Object?>{
+          'id': 1,
+          'exam_id': 1,
+          'student_id': 1,
+          'student_name': '张三',
+          'score': 88.0,
+        });
+        await legacy.close();
+
+        final upgraded = await databaseFactory.openDatabase(
+          file.path,
+          options: OpenDatabaseOptions(
+            version: DatabaseSchema.version,
+            singleInstance: false,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onUpgrade: (db, from, to) => DatabaseSchema.migrate(db, from, to),
+          ),
+        );
+        try {
+          final columns = (await upgraded.rawQuery('PRAGMA table_info(exam)'))
+              .map((row) => row['name'])
+              .toList();
+          expect(columns, contains('course_id'));
+          expect(columns, contains('course_name'));
+          final indexes = (await upgraded.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'index'",
+          ))
+              .map((row) => row['name'])
+              .toList();
+          expect(indexes, contains('idx_exam_course'));
+
+          // 老考试还在，分数还在；读出来 courseName 回落到老的班级名
+          final migrated = ExamRepository(database: upgraded);
+          final oldExam = await migrated.getExam(1);
+          expect(oldExam!.name, '九月月考');
+          expect(oldExam.courseName, '高一(1)班', reason: '老数据按班级名兜底显示');
+          final oldScores = await migrated.scoresOf(1);
+          expect(oldScores.single.score, 88);
+
+          // 老库的 class_name 仍是 NOT NULL：新考试写空串也不能炸
+          await upgraded.insert('course', <String, Object?>{
+            'id': 1,
+            'name': '高一数学',
+            'teacher_name': '王老师',
+            'class_id': 1,
+          });
+          final newId = await migrated.createExam(
+            name: '期中考试',
+            courseId: 1,
+            courseName: '高一数学',
+            fullScore: 100,
+            examDate: '2026-11-10',
+            students: const <Student>[
+              Student(id: 1, name: '张三', classId: 1),
+            ],
+          );
+          final fresh = await migrated.getExam(newId);
+          expect(fresh!.courseName, '高一数学');
+          expect(fresh.courseId, 1);
+
+          // 迁移可重复执行（老库一路从 v9 升上来时 v9->v10 建的表已经带课程列）
+          await DatabaseSchema.migrate(upgraded, 10, 11);
+          expect(await upgraded.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+        } finally {
+          await upgraded.close();
+        }
+      } finally {
+        try {
+          await dir.delete(recursive: true);
+        } on FileSystemException {
+          // ignore: 目录清理不是本用例的验证目标
+        }
+      }
     });
   });
 }

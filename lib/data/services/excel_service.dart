@@ -347,17 +347,17 @@ class ExcelService {
   /// 表头两行分别写考试信息与本次统计，后面是明细；未评的学生分数列留空、
   /// 结果列写「未评」，**不写成 0 分**。
   ///
-  /// 文件名：`导出时间-班级 考试名-考试成绩.xlsx`。
+  /// 文件名：`导出时间-课程名 考试名-考试成绩.xlsx`。
   Future<String> exportExamWorkbook({
     required String examName,
-    required String className,
+    required String courseName,
     required String examDate,
     required double fullScore,
     required List<Map<String, Object?>> rows,
   }) async {
     final bytes = buildExamWorkbookBytes(
       examName: examName,
-      className: className,
+      courseName: courseName,
       examDate: examDate,
       fullScore: fullScore,
       rows: rows,
@@ -368,7 +368,7 @@ class ExcelService {
     return _save(
       bytes,
       buildExportFileName(
-        subject: '$className $examName',
+        subject: '$courseName $examName',
         kind: '考试成绩',
       ),
     );
@@ -377,7 +377,7 @@ class ExcelService {
   /// 生成考试成绩工作簿字节（拆出来是为了单测能直接解码核对表内容）。
   List<int>? buildExamWorkbookBytes({
     required String examName,
-    required String className,
+    required String courseName,
     required String examDate,
     required double fullScore,
     required List<Map<String, Object?>> rows,
@@ -420,7 +420,7 @@ class ExcelService {
 
     sheet.appendRow(<CellValue?>[
       TextCellValue(
-        '$examName · $className · $examDate · 满分 ${formatExamScore(fullScore)}',
+        '$examName · $courseName · $examDate · 满分 ${formatExamScore(fullScore)}',
       ),
     ]);
     sheet.appendRow(<CellValue?>[TextCellValue(statLine())]);

@@ -410,96 +410,142 @@ class _ExamScoringPageState extends State<ExamScoringPage> {
   Widget _buildStudentCard(Exam exam, ExamScore row, bool isLast) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final parts = <String>[
       if ((row.studentNo ?? '').isNotEmpty)
         '${l10n.studentNo} ${row.studentNo}',
-      exam.className,
+      exam.courseName,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(AppRadii.squircel),
-            ),
-            child: Text(
-              row.studentName.isEmpty ? '?' : row.studentName.substring(0, 1),
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.w800,
+    // 打分卡固定白底深字：主题六套（含深夜护眼）下都保证数字最清楚，
+    // 卡片里不再套主题色，避免深色主题里"白底白字"。
+    const ink = Color(0xFF1B1F24);
+    const inkMuted = Color(0xFF6B7480);
+    const accent = Color(0xFF2563EB);
+    final cardRadius = BorderRadius.circular(AppRadii.squircel);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: cardRadius,
+        border: Border.all(color: const Color(0xFFE2E6EC)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+            spreadRadius: -6,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(
+        AppConstants.spaceL,
+        AppConstants.spaceXl,
+        AppConstants.spaceL,
+        AppConstants.spaceXl,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: Color(0xFFEAF1FF),
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                row.studentName.isEmpty ? '?' : row.studentName.substring(0, 1),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: AppConstants.spaceM),
-        Text(
-          row.studentName,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          parts.join(' · '),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppConstants.spaceXl),
-        TextField(
-          controller: _controller,
-          focusNode: _focusNode,
-          autofocus: true,
-          enabled: !_busy,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textAlign: TextAlign.center,
-          textInputAction: TextInputAction.done,
-          inputFormatters: <TextInputFormatter>[
-            // 允许小数点与中文全角小数点/数字（归一化在 parseExamScore 里做）
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.．。，]')),
-          ],
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: scheme.onSurface,
-          ),
-          decoration: InputDecoration(
-            hintText: l10n.examDetailScore,
-            suffixText: '/ ${formatExamScore(exam.fullScore)}',
-            suffixStyle: theme.textTheme.titleMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-            filled: true,
-            fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppConstants.spaceL,
-              vertical: AppConstants.spaceM,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadii.tile),
-              borderSide: BorderSide.none,
+          const SizedBox(height: AppConstants.spaceM),
+          Text(
+            row.studentName,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          onSubmitted: (_) => unawaited(_goNext()),
-        ),
-        const SizedBox(height: AppConstants.spaceS),
-        Text(
-          row.isScored
-              ? l10n.examSavedValue(formatExamScore(row.score))
-              : l10n.examScoreHint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
+          const SizedBox(height: 6),
+          Text(
+            parts.join(' · '),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: inkMuted,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: AppConstants.spaceXl),
+          TextField(
+            controller: _controller,
+            focusNode: _focusNode,
+            autofocus: true,
+            enabled: !_busy,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.center,
+            textInputAction: TextInputAction.done,
+            inputFormatters: <TextInputFormatter>[
+              // 允许小数点与中文全角小数点/数字（归一化在 parseExamScore 里做）
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.．。，]')),
+            ],
+            style: theme.textTheme.displayLarge?.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 64,
+            ),
+            decoration: InputDecoration(
+              hintText: l10n.examDetailScore,
+              hintStyle: theme.textTheme.displaySmall?.copyWith(
+                color: const Color(0xFFB9C0CA),
+                fontWeight: FontWeight.w700,
+              ),
+              suffixText: '/ ${formatExamScore(exam.fullScore)}',
+              suffixStyle: theme.textTheme.titleLarge?.copyWith(
+                color: inkMuted,
+                fontWeight: FontWeight.w700,
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppConstants.spaceL,
+                vertical: 28,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.tile),
+                borderSide: const BorderSide(color: Color(0xFFD5DBE4)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.tile),
+                borderSide: const BorderSide(
+                  color: Color(0xFFD5DBE4),
+                  width: 1.5,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadii.tile),
+                borderSide: const BorderSide(color: accent, width: 2),
+              ),
+            ),
+            onSubmitted: (_) => unawaited(_goNext()),
+          ),
+          const SizedBox(height: AppConstants.spaceM),
+          Text(
+            row.isScored
+                ? l10n.examSavedValue(formatExamScore(row.score))
+                : l10n.examScoreHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: row.isScored ? accent : inkMuted,
+              fontWeight: row.isScored ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
