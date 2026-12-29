@@ -692,3 +692,61 @@ Flutter 3.41.6 • channel stable • ...
 - `add_l10n_keys.py`：**同一个键同时在 `NEW_KEYS` 与 `UPDATE_KEYS` 时，`UPDATE_KEYS` 是权威**
   （脚本已改成跳过 NEW 的旧值断言；否则"只要改这一条文案就永远跑不过"）。
   **要 DROP 的键必须同时从 `NEW_KEYS` 删掉**，否则 DROP 完又被 NEW 回填复活（`summaryNoAbnormal` 踩过一次）。
+
+## 考试打分（第 38 轮，v1.0.19 / DB v10）
+
+规格在 SPEC 3.14 + 3.16 `exam` / 3.17 `exam_score`；红线速查已在 MEMORY。
+
+### 表与口径
+- `exam(id, name, class_id SET NULL, class_name 快照, full_score REAL, exam_date TEXT, created_at, updated_at)`；
+  `exam_score(id, exam_id CASCADE, student_id SET NULL, student_name NOT NULL, student_no, score REAL NULL,
+  scored_at, updated_at, UNIQUE(exam_id, student_id))`。三个索引 `idx_exam_class` / `idx_exam_score_exam` / `idx_exam_score_student`。
+- `createExam` 一个事务里插 exam + **每个学生一行 exam_score(score NULL)** —— 名单快照；之后 `saveScore`
+  只 UPDATE 自己那行（+ 碰 `exam.updated_at`），`score == null` 表示清回未评。`scored_at` 只在有分时写。
+- `ExamStats.from(scores, fullScore)` 只对 `score != null` 行算平均/最高/最低/及格（`isPass` = score ≥ fullScore × 0.6）；
+  `unscored = total - scored`；`sortExamScoresByRank` 倒序、同分保持名单序、未评排最后；
+  `rankExamScores` 同分并列跳号（1,2,2,4），未评 `null`。
+- `scoresOf` SQL：`LEFT JOIN student`，姓名 `CASE WHEN s.name IS NOT NULL THEN s.name ELSE es.student_name END`
+  （学生改名跟现名、被删回退快照）。`ORDER BY es.id ASC`（= 建考试时的名单顺序）。
+- `parseExamScore(raw, fullScore)`：全角 `０-９` 与 `。．，` 归一；空串由 `isBlankScoreInput` 判；超满分 / 负数 / 非法 / >2 位小数
+  返回 `null`（外层提示 `examScoreInvalid(formatExamScore(fullScore))`）。`formatExamScore(null) == '—'`。
+- 删考试级联删 `exam_score`（`ON DELETE CASCADE`）；删班级只置 `class_id NULL`，`class_name` 还在。
+
+### 页面（`lib/features/exam/`）
+- `exam_list_page.dart`：`FutureBuilder(listSummaries)`；FAB「新建考试」→ 加载 classes + `countByClass()` →
+  `showModalBottomSheet` `_ClassPickerSheet`（每行「班级 + N 人」）→ `ExamSetupPage`；空态；考试卡（琥珀 tone、
+  名称、`班级 · 日期`、胶囊：满分 / 进度或未开始 / 平均分）；返回后 `_reload()`。
+- `exam_setup_page.dart`：名单卡（拼音序）+ 考试名（预填 `examDefaultName(month, day)`）/ 满分（默认 '100'，
+  预设 100/120/150）/ 日期（showDatePicker）；确认 → `createExam` → `pushReplacement(ExamScoringPage)`。
+- `exam_scoring_page.dart`：`startIndex` 可带；`_commitCurrent({clearWhenBlank})` 是唯一写库口；
+  `_goNext` 最后一人 → `pushReplacement(ExamDetailPage(justFinished: true))`；
+  `_openJumpSheet` 用 `clearWhenBlank: false`；`PopScope(canPop: _canPop)` 拦截后先 `_saveOnLeave()`（只存非空合法）
+  再置 `_canPop = true` + `Navigator.pop`；回车 `onSubmitted: _goNext`；`suffixText: '/ 满分'`。
+- `exam_detail_page.dart`：`justFinished` 横幅；概要卡；排名表；点行 → `ExamScoringPage(startIndex: i)`；
+  底部「继续打分/改分」+「导出成绩单」；AppBar ⋮ 改名（AlertDialog）/删除（`showAppConfirm(danger)` → 级联删）。
+- 导出：`ExcelService.exportExamWorkbook` / `buildExamWorkbookBytes` → `buildExportFileName(subject: '$className $examName',
+  kind: '考试成绩')`；页签「考试成绩」：第 1 行考试信息、第 2 行统计、表头 排名/姓名/学号/分数/满分/结果；
+  未评 → 分数空串 + 结果「未评」；空列表给一行提示。`excel` 4.0.6 读回 JVM 单元格是 '90' 而不是 '90.0'。
+
+### 备份 / 清库 / 工具卡
+- `BackupSlice.exams`（表 `exam`,`exam_score`，依赖 `students`,`classes`，主表 `exam`）；备份页第 7 项「考试成绩」。
+- `MaintenanceRepository.clearAllData` 表清单开头加 `'exam'`。
+- 工具箱第 1 页：`entries.take(4)` 走 2×2 GridView，`entries.skip(4)` 走整行 `_WideToolCard`
+  （渐变 + 44 白色半透明图标块 + 右侧圆箭头）；语录卡 StaggeredEntrance index = `entries.length`。
+
+### 测试（`exam_repository_test.dart` 12 条 / `exam_scoring_test.dart` 3 条）
+- widget 流程里：选班 sheet 的「3 人」、名单「3 人」、逐个打分 95/88/52 → 「全部 3 人已打分」+ 平均分 78.33。
+- 坑 1：SnackBar（2 秒）盖住底栏按钮 → 点击前 `pump(const Duration(seconds: 3))` + settle。
+- 坑 2：`find.text('90')` 同时命中统计卡的「最高 90」→ 用 `findsWidgets`（或限定 `find.descendant`）。
+- 坑 3：sqlite 真异步要 `tester.runAsync(15ms)` + `pump(50ms)` 循环 ~24 次才算 settle。
+
+## 发布事故：2026-12-29（v1.0.19，Gitee 单边）
+- `GITHUB_TOKEN` 回 `401 Bad credentials`（93 字符、格式正确 → 过期或被吊销），`release.py` 在打包前就退。
+  处置：`--gitee-only` 发布；GitHub 侧待用户换新 token 后 `python tool/release.py --no-bump --no-build --push` 补齐
+  （幂等：标签已存在且指向 HEAD 就跳过；但注意它会重生成 `updates/latest.json` 的 `publishedAt/generatedAt`，
+  与已打标签的提交差 2 行 → 会多出一个提交再报「标签已存在」，需先 `git reset --hard vX.Y.Z` 或手工调
+  `upload_release_gitee` + `verify_asset_urls`）。
+- 这台机 **SSH 22/443 到 gitee.com 都被代理掐断**（`Connection closed by 198.18.0.155 port 22`），
+  `git push gitee` 走不通 → 把 `gitee` 远端改成 `https://gitee.com/jeo-xie/schedule_plan.git`，
+  用 `GIT_ASKPASS` 脚本从 `~/.schedule_plan-release.env` 读 `GITEE_TOKEN`（脚本写在 `$TEMP/gitee_askpass.sh`，
+  Username 回 `jeo-xie`）；**令牌不要进命令行参数**。现在 gitee 远端已是 https。
