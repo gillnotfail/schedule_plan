@@ -943,8 +943,9 @@
       ]
     }
   ],
-  "generatedAt": "2026-12-30T07:43:31+08:00",
+  "generatedAt": "2026-12-30T18:07:10+08:00",
   "assetsBases": [
-    "https://gitee.com/jeo-xie/schedule_plan/releases/download"
+    "https://gitee.com/jeo-xie/schedule_plan/releases/download",
+    "https://github.com/gillnotfail/schedule_plan/releases/download"
   ]
 }
