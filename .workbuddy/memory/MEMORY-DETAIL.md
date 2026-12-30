@@ -781,3 +781,18 @@ Flutter 3.41.6 • channel stable • ...
   v10→v11 文件库迁移：老考试与分数不丢、迁移可重复执行、老库 NOT NULL 下新建考试能过）；
   exam_scoring_test 3 条改走选课程（`Course(name:'高一数学', teacherName:'王老师', classIds:[classId])`）；
   全量 **607 绿**；analyze 0；l10n 882×2 未增键。
+
+### 2026-12-30 18:05 用户 regenerate 新令牌，GitHub 侧已补齐（v1.0.19 / v1.0.20）
+- 新令牌 93 字符 `github_pat_`；`R.verify_github_token` → `GitHub 身份：gillnotfail（对 gillnotfail/schedule_plan 有写权限）`。
+- 补发步骤（以后遇到单边发布照做）：
+  1. `git push origin main` + `git push origin v1.0.19 v1.0.20`（origin 是 SSH；这台机 SSH/HTTPS 到 github 都通）。
+  2. `R.upload_release_github(tag, name, notes, uploads, token, sha)`；`sha = git rev-parse <tag>^{commit}`（tag 是 annotated
+     对象，别用 tag 自己的哈希）；`notes` 取本地清单 `releases[i].notes`；uploads = `dist/releases/<versionCode>/app-*-release.apk`
+     + `dist/patches/patch-<prev>-<code>-*.spdp`（**目录与补丁号按 versionCode 不是版本名**：v1.0.19→code 20（补丁 patch-19-20），
+     v1.0.20→code 21（补丁 patch-20-21））。上传前用清单里的 sha256 核对本地文件。
+     查 `releases/tags/<tag>` 不存在时 `github_api` 会 `die()` 抛 SystemExit，try/except SystemExit 当"不存在"处理。
+  3. 清单补双源：`R.save_manifest(m, [R.GITEE_ASSETS_BASE, R.ASSETS_BASE])`（Gitee 在前）→ commit → push origin + gitee
+     （askpass）→ `R.verify_asset_urls(bases, entry)` 两个源都 ✓ → `R.purge_cdn_cache(60)`。
+  4. 核对三处清单（gitee raw `?t=` / github raw / jsDelivr）都是 `1.0.20 / code 21 / assetsBases=2`。
+- **清单条目（release + assets + deltas）没有 `url` 字段**（只有 abi/file/size/sha256…），下载地址全靠顶层 `assetsBase`/`assetsBases` + tag + file 拼。
+- 结果：两个 GitHub Release 各 4 附件（target 分别 36bc6717 / 7967b064），双源匿名回验 ✓；清单提交 `64a5fac`。
